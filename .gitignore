@@ -1,0 +1,15 @@
+# dependências e builds
+node_modules/
+.next/
+out/
+api/server
+*.tsbuildinfo
+next-env.d.ts
+
+# ambiente
+.env
+.env*.local
+.vercel
+
+# sistema
+.DS_Store
