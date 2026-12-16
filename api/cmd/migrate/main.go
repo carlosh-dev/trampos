@@ -10,10 +10,13 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/carlosh-dev/trampos/api/internal/config"
 	"github.com/carlosh-dev/trampos/api/internal/db"
 )
 
 func main() {
+	config.LoadEnv()
+
 	direction := "up"
 	if len(os.Args) > 1 {
 		direction = os.Args[1]
@@ -21,7 +24,7 @@ func main() {
 
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
-		slog.Error("defina DATABASE_URL (use a URL direta do Neon, sem pooler, para migrações)")
+		slog.Error("defina DATABASE_URL no terminal ou no arquivo .env da raiz (copie o .env.example); no Neon, use a URL direta, sem pooler")
 		os.Exit(1)
 	}
 

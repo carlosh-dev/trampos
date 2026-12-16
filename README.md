@@ -18,25 +18,28 @@ Vercel Services e o runtime Go estão em beta na Vercel.
 Pré-requisitos: Node 22+, pnpm, Go 1.26+ e Docker.
 
 ```bash
-# 1. Banco Postgres local
+# 1. Variáveis de ambiente (uma vez só)
+cp .env.example .env
+
+# 2. Banco Postgres local
 docker compose up -d
 
-# 2. Migrações
+# 3. Migrações
 cd api
-export DATABASE_URL="postgres://trampos:trampos@localhost:5432/trampos?sslmode=disable"
 go run ./cmd/migrate up
 
-# 3. API em http://localhost:8080
+# 4. API em http://localhost:8080
 go run ./cmd/api
 
-# 4. Front em http://localhost:3000 (em outro terminal)
+# 5. Front em http://localhost:3000 (em outro terminal)
 cd web
 pnpm install
 pnpm dev
 ```
 
 Em desenvolvimento o Next encaminha `/api/v1/*` para `API_DEV_URL` (padrão `http://localhost:8080`).
-Para usar o Neon em vez do Docker, troque `DATABASE_URL` pela URL do Neon.
+A API e as migrações leem o `.env` da raiz sozinhas. Variáveis definidas no terminal
+têm prioridade sobre o arquivo. Para usar o Neon em vez do Docker, troque `DATABASE_URL` no `.env`.
 
 ## Banco de dados
 

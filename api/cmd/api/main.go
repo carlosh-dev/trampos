@@ -10,11 +10,14 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/carlosh-dev/trampos/api/internal/config"
 	"github.com/carlosh-dev/trampos/api/internal/db"
 	"github.com/carlosh-dev/trampos/api/internal/httpapi"
 )
 
 func main() {
+	config.LoadEnv()
+
 	ctx := context.Background()
 
 	var pool *pgxpool.Pool
