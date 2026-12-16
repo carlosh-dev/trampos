@@ -1,12 +1,7 @@
 import { z } from "zod";
 
-/**
- * Cliente HTTP da API em Go.
- *
- * Em produção, a Vercel encaminha /api/v1/* para o serviço Go (ver vercel.json).
- * Em desenvolvimento, o next.config.ts faz o mesmo encaminhamento para a API local.
- */
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api/v1";
+/** Cliente HTTP da API em Go, servida pelos route.go em src/app/api/v1. */
+export const API_BASE = "/api/v1";
 
 export class ApiError extends Error {
   constructor(

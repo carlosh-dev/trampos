@@ -2,7 +2,7 @@
 node_modules/
 .next/
 out/
-api/server
+
 *.tsbuildinfo
 next-env.d.ts
 

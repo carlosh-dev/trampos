@@ -11,12 +11,15 @@ import {
   Columns3,
   LayoutGrid,
   List,
+  LogOut,
   Mic,
   Search,
   Settings,
   type LucideIcon,
 } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import { useLogout, useMe } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 type NavItem = { label: string; href: string; icon: LucideIcon; badge?: number };
@@ -100,15 +103,39 @@ export function Sidebar() {
         </div>
       ))}
 
-      <div className="mt-auto flex items-center gap-2.5 border-t border-sidebar-border px-1.5 pt-3">
-        <span className="flex size-8 items-center justify-center rounded-full bg-[#2a2a2f] text-xs font-semibold">
-          ?
-        </span>
-        <div className="leading-snug">
-          <div className="text-[13px] font-medium">Visitante</div>
-          <div className="text-xs text-muted-foreground">Login no passo 2</div>
-        </div>
-      </div>
+      <UserMenu />
     </nav>
+  );
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
+}
+
+function UserMenu() {
+  const { data: user } = useMe();
+  const logout = useLogout();
+
+  return (
+    <div className="mt-auto flex items-center gap-2.5 border-t border-sidebar-border px-1.5 pt-3">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#2a2a2f] text-xs font-semibold">
+        {user ? initials(user.name) : ""}
+      </span>
+      <div className="min-w-0 flex-1 leading-snug">
+        <div className="truncate text-[13px] font-medium">{user?.name ?? "…"}</div>
+        <div className="truncate text-xs text-muted-foreground">{user?.email}</div>
+      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Sair"
+        title="Sair"
+        onClick={() => logout.mutate()}
+        disabled={logout.isPending}
+      >
+        <LogOut className="size-4" />
+      </Button>
+    </div>
   );
 }

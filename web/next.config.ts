@@ -1,12 +1,20 @@
 import type { NextConfig } from "next";
 
-// Em desenvolvimento o Next encaminha /api/v1/* para a API em Go rodando localmente.
-// Na Vercel quem faz esse roteamento é o vercel.json (Services), antes de chegar no Next.
-const apiDevUrl = process.env.API_DEV_URL ?? "http://localhost:8080";
+// Em desenvolvimento, lê o .env da raiz do repositório. Variáveis já definidas
+// no terminal têm prioridade. Na Vercel as variáveis vêm das configurações do projeto.
+try {
+  process.loadEnvFile("../.env");
+} catch {
+  // sem .env na raiz
+}
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // A API do Trampos é escrita em Go: src/app/api/v1/**/route.go (recurso experimental do Next.js).
+    goRoutes: true,
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -14,10 +22,6 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
-  },
-  async rewrites() {
-    if (process.env.NODE_ENV !== "development") return [];
-    return [{ source: "/api/v1/:path*", destination: `${apiDevUrl}/api/v1/:path*` }];
   },
 };
 

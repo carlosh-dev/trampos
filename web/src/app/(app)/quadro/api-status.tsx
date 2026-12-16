@@ -19,7 +19,7 @@ export function ApiStatus() {
     <Card className="max-w-md">
       <CardHeader>
         <CardTitle>Status da API</CardTitle>
-        <CardDescription>Resposta de GET /api/v1/health no serviço em Go.</CardDescription>
+        <CardDescription>Resposta de GET /api/v1/health, servida por uma rota em Go.</CardDescription>
       </CardHeader>
       <div className="flex flex-wrap gap-2">
         {isPending && <Badge>Verificando…</Badge>}

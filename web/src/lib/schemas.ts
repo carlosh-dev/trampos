@@ -11,11 +11,32 @@ export const healthSchema = z.object({
 });
 export type Health = z.infer<typeof healthSchema>;
 
-export const credentialsSchema = z.object({
-  email: z.email("Informe um e-mail válido."),
-  password: z.string().min(8, "A senha precisa ter ao menos 8 caracteres.").max(72),
+// Mesmas regras da validação em Go (api/internal/httpapi/auth_handlers.go).
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email("Informe um e-mail válido.")),
+  password: z.string().min(1, "Informe sua senha."),
 });
-export type Credentials = z.infer<typeof credentialsSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(1, "Informe seu nome.").max(80, "Use no máximo 80 caracteres."),
+  email: z.string().trim().toLowerCase().pipe(z.email("Informe um e-mail válido.")),
+  password: z
+    .string()
+    .min(8, "A senha precisa ter ao menos 8 caracteres.")
+    .refine((v) => new TextEncoder().encode(v).length <= 72, "A senha pode ter no máximo 72 caracteres."),
+});
+export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const userSchema = z.object({
+  id: z.uuid(),
+  email: z.string(),
+  name: z.string(),
+  createdAt: z.string(),
+});
+export type User = z.infer<typeof userSchema>;
+
+export const userResponseSchema = z.object({ user: userSchema });
 
 export const applicationFormSchema = z.object({
   company: z.string().trim().min(1, "Informe a empresa.").max(120),

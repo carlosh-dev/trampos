@@ -10,8 +10,8 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/carlosh-dev/trampos/api/internal/config"
-	"github.com/carlosh-dev/trampos/api/internal/db"
+	"github.com/carlosh-dev/trampos/web/internal/config"
+	"github.com/carlosh-dev/trampos/web/internal/db"
 )
 
 func main() {
