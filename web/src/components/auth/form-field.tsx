@@ -10,16 +10,17 @@ type Props = React.ComponentProps<typeof Input> & {
   hint?: React.ReactNode;
 };
 
-export function FormField({ name, label, error, hint, ...input }: Props) {
-  const errorId = `${name}-erro`;
+export function FormField({ name, label, error, hint, id, ...input }: Props) {
+  const inputId = id ?? name;
+  const errorId = `${inputId}-erro`;
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between">
-        <Label htmlFor={name}>{label}</Label>
+        <Label htmlFor={inputId}>{label}</Label>
         {hint}
       </div>
       <Input
-        id={name}
+        id={inputId}
         name={name}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}

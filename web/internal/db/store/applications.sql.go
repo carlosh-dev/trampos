@@ -7,9 +7,126 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const createApplication = `-- name: CreateApplication :one
+INSERT INTO applications (
+    user_id, column_id, position, company, role, job_url, interview_url,
+    next_interview_at, requirements, notes, source, work_model, favorite, applied_at
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+RETURNING id, user_id, column_id, position, company, role, job_url, interview_url, next_interview_at, requirements, notes, source, work_model, favorite, applied_at, created_at, updated_at
+`
+
+type CreateApplicationParams struct {
+	UserID          uuid.UUID  `json:"userId"`
+	ColumnID        uuid.UUID  `json:"columnId"`
+	Position        float64    `json:"position"`
+	Company         string     `json:"company"`
+	Role            string     `json:"role"`
+	JobUrl          *string    `json:"jobUrl"`
+	InterviewUrl    *string    `json:"interviewUrl"`
+	NextInterviewAt *time.Time `json:"nextInterviewAt"`
+	Requirements    []string   `json:"requirements"`
+	Notes           string     `json:"notes"`
+	Source          string     `json:"source"`
+	WorkModel       string     `json:"workModel"`
+	Favorite        bool       `json:"favorite"`
+	AppliedAt       *time.Time `json:"appliedAt"`
+}
+
+func (q *Queries) CreateApplication(ctx context.Context, arg CreateApplicationParams) (Application, error) {
+	row := q.db.QueryRow(ctx, createApplication,
+		arg.UserID,
+		arg.ColumnID,
+		arg.Position,
+		arg.Company,
+		arg.Role,
+		arg.JobUrl,
+		arg.InterviewUrl,
+		arg.NextInterviewAt,
+		arg.Requirements,
+		arg.Notes,
+		arg.Source,
+		arg.WorkModel,
+		arg.Favorite,
+		arg.AppliedAt,
+	)
+	var i Application
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ColumnID,
+		&i.Position,
+		&i.Company,
+		&i.Role,
+		&i.JobUrl,
+		&i.InterviewUrl,
+		&i.NextInterviewAt,
+		&i.Requirements,
+		&i.Notes,
+		&i.Source,
+		&i.WorkModel,
+		&i.Favorite,
+		&i.AppliedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const deleteApplication = `-- name: DeleteApplication :execrows
+DELETE FROM applications WHERE id = $1 AND user_id = $2
+`
+
+type DeleteApplicationParams struct {
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"userId"`
+}
+
+func (q *Queries) DeleteApplication(ctx context.Context, arg DeleteApplicationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteApplication, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getApplicationForUser = `-- name: GetApplicationForUser :one
+SELECT id, user_id, column_id, position, company, role, job_url, interview_url, next_interview_at, requirements, notes, source, work_model, favorite, applied_at, created_at, updated_at FROM applications WHERE id = $1 AND user_id = $2
+`
+
+type GetApplicationForUserParams struct {
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"userId"`
+}
+
+func (q *Queries) GetApplicationForUser(ctx context.Context, arg GetApplicationForUserParams) (Application, error) {
+	row := q.db.QueryRow(ctx, getApplicationForUser, arg.ID, arg.UserID)
+	var i Application
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ColumnID,
+		&i.Position,
+		&i.Company,
+		&i.Role,
+		&i.JobUrl,
+		&i.InterviewUrl,
+		&i.NextInterviewAt,
+		&i.Requirements,
+		&i.Notes,
+		&i.Source,
+		&i.WorkModel,
+		&i.Favorite,
+		&i.AppliedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
 
 const listApplicationsByBoard = `-- name: ListApplicationsByBoard :many
 SELECT a.id, a.user_id, a.column_id, a.position, a.company, a.role, a.job_url, a.interview_url, a.next_interview_at, a.requirements, a.notes, a.source, a.work_model, a.favorite, a.applied_at, a.created_at, a.updated_at
@@ -60,4 +177,81 @@ func (q *Queries) ListApplicationsByBoard(ctx context.Context, arg ListApplicati
 		return nil, err
 	}
 	return items, nil
+}
+
+const maxApplicationPosition = `-- name: MaxApplicationPosition :one
+SELECT COALESCE(MAX(position), 0)::double precision FROM applications WHERE column_id = $1
+`
+
+func (q *Queries) MaxApplicationPosition(ctx context.Context, columnID uuid.UUID) (float64, error) {
+	row := q.db.QueryRow(ctx, maxApplicationPosition, columnID)
+	var column_1 float64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const updateApplication = `-- name: UpdateApplication :one
+UPDATE applications SET
+    column_id = $2, position = $3, company = $4, role = $5, job_url = $6,
+    interview_url = $7, next_interview_at = $8, requirements = $9, notes = $10,
+    source = $11, work_model = $12, favorite = $13, applied_at = $14, updated_at = now()
+WHERE id = $1
+RETURNING id, user_id, column_id, position, company, role, job_url, interview_url, next_interview_at, requirements, notes, source, work_model, favorite, applied_at, created_at, updated_at
+`
+
+type UpdateApplicationParams struct {
+	ID              uuid.UUID  `json:"id"`
+	ColumnID        uuid.UUID  `json:"columnId"`
+	Position        float64    `json:"position"`
+	Company         string     `json:"company"`
+	Role            string     `json:"role"`
+	JobUrl          *string    `json:"jobUrl"`
+	InterviewUrl    *string    `json:"interviewUrl"`
+	NextInterviewAt *time.Time `json:"nextInterviewAt"`
+	Requirements    []string   `json:"requirements"`
+	Notes           string     `json:"notes"`
+	Source          string     `json:"source"`
+	WorkModel       string     `json:"workModel"`
+	Favorite        bool       `json:"favorite"`
+	AppliedAt       *time.Time `json:"appliedAt"`
+}
+
+func (q *Queries) UpdateApplication(ctx context.Context, arg UpdateApplicationParams) (Application, error) {
+	row := q.db.QueryRow(ctx, updateApplication,
+		arg.ID,
+		arg.ColumnID,
+		arg.Position,
+		arg.Company,
+		arg.Role,
+		arg.JobUrl,
+		arg.InterviewUrl,
+		arg.NextInterviewAt,
+		arg.Requirements,
+		arg.Notes,
+		arg.Source,
+		arg.WorkModel,
+		arg.Favorite,
+		arg.AppliedAt,
+	)
+	var i Application
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ColumnID,
+		&i.Position,
+		&i.Company,
+		&i.Role,
+		&i.JobUrl,
+		&i.InterviewUrl,
+		&i.NextInterviewAt,
+		&i.Requirements,
+		&i.Notes,
+		&i.Source,
+		&i.WorkModel,
+		&i.Favorite,
+		&i.AppliedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }

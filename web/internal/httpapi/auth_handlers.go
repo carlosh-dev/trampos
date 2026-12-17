@@ -23,7 +23,7 @@ type userResponse struct {
 }
 
 func toUser(u store.User) userResponse {
-	return userResponse{ID: u.ID.String(), Email: u.Email, Name: u.Name, CreatedAt: u.CreatedAt.Time}
+	return userResponse{ID: u.ID.String(), Email: u.Email, Name: u.Name, CreatedAt: u.CreatedAt}
 }
 
 // Colunas criadas no cadastro. O usuário pode renomear, reordenar e apagar depois.

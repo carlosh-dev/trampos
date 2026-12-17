@@ -13,3 +13,23 @@ RETURNING *;
 
 -- name: ListColumns :many
 SELECT * FROM board_columns WHERE board_id = $1 ORDER BY position;
+
+-- name: MaxColumnPosition :one
+SELECT COALESCE(MAX(position), 0)::double precision FROM board_columns WHERE board_id = $1;
+
+-- Só devolve a coluna se ela pertence a um quadro do usuário.
+-- name: GetColumnForUser :one
+SELECT c.* FROM board_columns c
+JOIN boards b ON b.id = c.board_id
+WHERE c.id = $1 AND b.user_id = $2;
+
+-- name: UpdateColumn :one
+UPDATE board_columns SET name = $2, color = $3, position = $4
+WHERE id = $1
+RETURNING *;
+
+-- name: CountApplicationsInColumn :one
+SELECT count(*) FROM applications WHERE column_id = $1;
+
+-- name: DeleteColumn :exec
+DELETE FROM board_columns WHERE id = $1;

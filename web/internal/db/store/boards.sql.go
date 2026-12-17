@@ -11,6 +11,17 @@ import (
 	"github.com/google/uuid"
 )
 
+const countApplicationsInColumn = `-- name: CountApplicationsInColumn :one
+SELECT count(*) FROM applications WHERE column_id = $1
+`
+
+func (q *Queries) CountApplicationsInColumn(ctx context.Context, columnID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countApplicationsInColumn, columnID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createBoard = `-- name: CreateBoard :one
 INSERT INTO boards (user_id, name)
 VALUES ($1, $2)
@@ -66,6 +77,15 @@ func (q *Queries) CreateColumn(ctx context.Context, arg CreateColumnParams) (Boa
 	return i, err
 }
 
+const deleteColumn = `-- name: DeleteColumn :exec
+DELETE FROM board_columns WHERE id = $1
+`
+
+func (q *Queries) DeleteColumn(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteColumn, id)
+	return err
+}
+
 const getBoardByUser = `-- name: GetBoardByUser :one
 SELECT id, user_id, name, created_at FROM boards WHERE user_id = $1 ORDER BY created_at LIMIT 1
 `
@@ -77,6 +97,32 @@ func (q *Queries) GetBoardByUser(ctx context.Context, userID uuid.UUID) (Board, 
 		&i.ID,
 		&i.UserID,
 		&i.Name,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getColumnForUser = `-- name: GetColumnForUser :one
+SELECT c.id, c.board_id, c.name, c.color, c.position, c.created_at FROM board_columns c
+JOIN boards b ON b.id = c.board_id
+WHERE c.id = $1 AND b.user_id = $2
+`
+
+type GetColumnForUserParams struct {
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"userId"`
+}
+
+// Só devolve a coluna se ela pertence a um quadro do usuário.
+func (q *Queries) GetColumnForUser(ctx context.Context, arg GetColumnForUserParams) (BoardColumn, error) {
+	row := q.db.QueryRow(ctx, getColumnForUser, arg.ID, arg.UserID)
+	var i BoardColumn
+	err := row.Scan(
+		&i.ID,
+		&i.BoardID,
+		&i.Name,
+		&i.Color,
+		&i.Position,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -111,4 +157,47 @@ func (q *Queries) ListColumns(ctx context.Context, boardID uuid.UUID) ([]BoardCo
 		return nil, err
 	}
 	return items, nil
+}
+
+const maxColumnPosition = `-- name: MaxColumnPosition :one
+SELECT COALESCE(MAX(position), 0)::double precision FROM board_columns WHERE board_id = $1
+`
+
+func (q *Queries) MaxColumnPosition(ctx context.Context, boardID uuid.UUID) (float64, error) {
+	row := q.db.QueryRow(ctx, maxColumnPosition, boardID)
+	var column_1 float64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const updateColumn = `-- name: UpdateColumn :one
+UPDATE board_columns SET name = $2, color = $3, position = $4
+WHERE id = $1
+RETURNING id, board_id, name, color, position, created_at
+`
+
+type UpdateColumnParams struct {
+	ID       uuid.UUID `json:"id"`
+	Name     string    `json:"name"`
+	Color    string    `json:"color"`
+	Position float64   `json:"position"`
+}
+
+func (q *Queries) UpdateColumn(ctx context.Context, arg UpdateColumnParams) (BoardColumn, error) {
+	row := q.db.QueryRow(ctx, updateColumn,
+		arg.ID,
+		arg.Name,
+		arg.Color,
+		arg.Position,
+	)
+	var i BoardColumn
+	err := row.Scan(
+		&i.ID,
+		&i.BoardID,
+		&i.Name,
+		&i.Color,
+		&i.Position,
+		&i.CreatedAt,
+	)
+	return i, err
 }

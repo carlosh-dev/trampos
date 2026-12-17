@@ -53,6 +53,17 @@ sem baixar outra versão sozinho. Se aparecer `go.mod requires go >= 1.26.0`, at
 - O `proxy.ts` confere o JWT para redirecionar; quem autoriza de verdade é cada rota Go.
 - `JWT_SECRET` precisa ter 32 caracteres ou mais e ser o mesmo para as rotas Go e o Next.js.
 
+## Quadro
+
+Cada conta nasce com um quadro e cinco colunas (Interesse, Aplicado, Entrevista, Oferta, Encerrado), que podem ser renomeadas, recoloridas, reordenadas e excluídas.
+
+- `GET /api/v1/board`: o quadro com colunas e candidaturas, em ordem.
+- `POST /api/v1/columns`, `PATCH /api/v1/columns/{id}`, `DELETE /api/v1/columns/{id}` (409 se a coluna ainda tiver candidaturas).
+- `POST /api/v1/applications`, `PATCH /api/v1/applications/{id}` (editar ou mover: `columnId` + `position`), `DELETE /api/v1/applications/{id}`.
+- A ordem usa posições decimais: ao mover, o item recebe o ponto médio entre os vizinhos, então só ele é gravado.
+- No `PATCH`, campo ausente mantém o valor e `""` limpa os opcionais. Erros de validação voltam como 422 `{ error, details: { campo: mensagem } }`.
+- No front, as mutações são otimistas (React Query) e voltam atrás se a API recusar.
+
 ## Testes
 
 ```bash

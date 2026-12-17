@@ -5,51 +5,52 @@
 package store
 
 import (
+	"time"
+
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Application struct {
-	ID              uuid.UUID          `json:"id"`
-	UserID          uuid.UUID          `json:"userId"`
-	ColumnID        uuid.UUID          `json:"columnId"`
-	Position        float64            `json:"position"`
-	Company         string             `json:"company"`
-	Role            string             `json:"role"`
-	JobUrl          pgtype.Text        `json:"jobUrl"`
-	InterviewUrl    pgtype.Text        `json:"interviewUrl"`
-	NextInterviewAt pgtype.Timestamptz `json:"nextInterviewAt"`
-	Requirements    []string           `json:"requirements"`
-	Notes           string             `json:"notes"`
-	Source          string             `json:"source"`
-	WorkModel       string             `json:"workModel"`
-	Favorite        bool               `json:"favorite"`
-	AppliedAt       pgtype.Date        `json:"appliedAt"`
-	CreatedAt       pgtype.Timestamptz `json:"createdAt"`
-	UpdatedAt       pgtype.Timestamptz `json:"updatedAt"`
+	ID              uuid.UUID  `json:"id"`
+	UserID          uuid.UUID  `json:"userId"`
+	ColumnID        uuid.UUID  `json:"columnId"`
+	Position        float64    `json:"position"`
+	Company         string     `json:"company"`
+	Role            string     `json:"role"`
+	JobUrl          *string    `json:"jobUrl"`
+	InterviewUrl    *string    `json:"interviewUrl"`
+	NextInterviewAt *time.Time `json:"nextInterviewAt"`
+	Requirements    []string   `json:"requirements"`
+	Notes           string     `json:"notes"`
+	Source          string     `json:"source"`
+	WorkModel       string     `json:"workModel"`
+	Favorite        bool       `json:"favorite"`
+	AppliedAt       *time.Time `json:"appliedAt"`
+	CreatedAt       time.Time  `json:"createdAt"`
+	UpdatedAt       time.Time  `json:"updatedAt"`
 }
 
 type Board struct {
-	ID        uuid.UUID          `json:"id"`
-	UserID    uuid.UUID          `json:"userId"`
-	Name      string             `json:"name"`
-	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+	ID        uuid.UUID `json:"id"`
+	UserID    uuid.UUID `json:"userId"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 type BoardColumn struct {
-	ID        uuid.UUID          `json:"id"`
-	BoardID   uuid.UUID          `json:"boardId"`
-	Name      string             `json:"name"`
-	Color     string             `json:"color"`
-	Position  float64            `json:"position"`
-	CreatedAt pgtype.Timestamptz `json:"createdAt"`
+	ID        uuid.UUID `json:"id"`
+	BoardID   uuid.UUID `json:"boardId"`
+	Name      string    `json:"name"`
+	Color     string    `json:"color"`
+	Position  float64   `json:"position"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 type User struct {
-	ID           uuid.UUID          `json:"id"`
-	Email        string             `json:"email"`
-	Name         string             `json:"name"`
-	PasswordHash string             `json:"passwordHash"`
-	CreatedAt    pgtype.Timestamptz `json:"createdAt"`
-	UpdatedAt    pgtype.Timestamptz `json:"updatedAt"`
+	ID           uuid.UUID `json:"id"`
+	Email        string    `json:"email"`
+	Name         string    `json:"name"`
+	PasswordHash string    `json:"passwordHash"`
+	CreatedAt    time.Time `json:"createdAt"`
+	UpdatedAt    time.Time `json:"updatedAt"`
 }

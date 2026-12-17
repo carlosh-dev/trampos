@@ -74,6 +74,13 @@ func Routes(s *Server) http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/login", s.Login)
 	mux.HandleFunc("POST /api/v1/auth/logout", s.Logout)
 	mux.HandleFunc("GET /api/v1/auth/me", s.Me)
+	mux.HandleFunc("GET /api/v1/board", s.GetBoard)
+	mux.HandleFunc("POST /api/v1/columns", s.CreateColumn)
+	mux.HandleFunc("PATCH /api/v1/columns/{id}", s.UpdateColumn)
+	mux.HandleFunc("DELETE /api/v1/columns/{id}", s.DeleteColumn)
+	mux.HandleFunc("POST /api/v1/applications", s.CreateApplication)
+	mux.HandleFunc("PATCH /api/v1/applications/{id}", s.UpdateApplication)
+	mux.HandleFunc("DELETE /api/v1/applications/{id}", s.DeleteApplication)
 	return mux
 }
 
