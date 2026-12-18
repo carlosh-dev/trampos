@@ -1,6 +1,4 @@
-import { Bell, ChevronRight } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
+import { ChevronRight } from "lucide-react";
 
 export function Topbar({ trail }: { trail: string[] }) {
   return (
@@ -15,9 +13,6 @@ export function Topbar({ trail }: { trail: string[] }) {
           </span>
         ))}
       </nav>
-      <Button variant="ghost" size="icon" aria-label="Notificações">
-        <Bell className="size-4" />
-      </Button>
     </header>
   );
 }

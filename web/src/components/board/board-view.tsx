@@ -4,6 +4,7 @@ import { Columns3, List, Plus, Star } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { FormError } from "@/components/auth/form-field";
+import { matchesSearch, useSearch } from "@/components/layout/search";
 import { Button } from "@/components/ui/button";
 import { useBoard } from "@/lib/board";
 import { isUpcoming, shortDate, shortWhen } from "@/lib/format";
@@ -17,9 +18,10 @@ import { KanbanBoard } from "./kanban-board";
 
 type View = "quadro" | "lista";
 
-export function BoardView() {
+export function BoardView({ initialView = "quadro" }: { initialView?: View }) {
   const { data: board, isPending, error, refetch } = useBoard();
-  const [view, setView] = useState<View>("quadro");
+  const { query } = useSearch();
+  const [view, setView] = useState<View>(initialView);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [appDialog, setAppDialog] = useState<{ open: boolean; editing: boolean; columnId?: string }>({ open: false, editing: false });
   const [columnDialog, setColumnDialog] = useState<{ open: boolean; column: Column | null }>({ open: false, column: null });
@@ -35,6 +37,16 @@ export function BoardView() {
     [all],
   );
 
+  // Com busca ativa, o quadro mostra só as candidaturas que batem.
+  const filtered = useMemo(
+    () =>
+      board && query.trim()
+        ? { ...board, columns: board.columns.map((c) => ({ ...c, applications: c.applications.filter((a) => matchesSearch(a, query)) })) }
+        : board,
+    [board, query],
+  );
+  const matches = filtered?.columns.reduce((n, c) => n + c.applications.length, 0) ?? 0;
+
   const actions: ColumnActions = {
     onAdd: (columnId) => setAppDialog({ open: true, editing: false, columnId }),
     onEdit: (column) => setColumnDialog({ open: true, column }),
@@ -46,9 +58,13 @@ export function BoardView() {
     <main className="flex min-h-0 flex-1 flex-col gap-4 px-5 pt-[18px] pb-5">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[280px] flex-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Quadro de candidaturas</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{initialView === "lista" ? "Todas as candidaturas" : "Quadro de candidaturas"}</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
-            {board ? summary(all.length, board.columns.length, nextInterview) : "Carregando…"}
+            {!board
+              ? "Carregando…"
+              : query.trim()
+                ? `${matches} de ${all.length} ${all.length === 1 ? "candidatura" : "candidaturas"} para “${query.trim()}”`
+                : summary(all.length, board.columns.length, nextInterview)}
           </p>
         </div>
         <div role="group" aria-label="Visualização" className="flex h-9 rounded-md border border-border bg-card p-0.5">
@@ -87,12 +103,12 @@ export function BoardView() {
 
       {isPending && <BoardSkeleton />}
 
-      {board && (
+      {board && filtered && (
         <div className="flex min-h-0 flex-1 gap-3">
           {view === "quadro" ? (
-            <KanbanBoard board={board} selectedId={selectedId} onOpen={setSelectedId} actions={actions} />
+            <KanbanBoard board={filtered} selectedId={selectedId} onOpen={setSelectedId} actions={actions} />
           ) : (
-            <ListView columns={board.columns} selectedId={selectedId} onOpen={setSelectedId} />
+            <ListView columns={filtered.columns} selectedId={selectedId} onOpen={setSelectedId} filtering={!!query.trim()} />
           )}
           {selected && (
             <DetailPanel
@@ -149,10 +165,24 @@ function BoardSkeleton() {
   );
 }
 
-function ListView({ columns, selectedId, onOpen }: { columns: Column[]; selectedId: string | null; onOpen: (id: string) => void }) {
+function ListView({
+  columns,
+  selectedId,
+  onOpen,
+  filtering,
+}: {
+  columns: Column[];
+  selectedId: string | null;
+  onOpen: (id: string) => void;
+  filtering: boolean;
+}) {
   const rows = columns.flatMap((c) => c.applications.map((a) => ({ app: a, column: c })));
   if (rows.length === 0) {
-    return <p className="flex-1 py-10 text-center text-[13px] text-muted-foreground">Nenhuma candidatura ainda. Comece por “Nova candidatura”.</p>;
+    return (
+      <p className="flex-1 py-10 text-center text-[13px] text-muted-foreground">
+        {filtering ? "Nenhuma candidatura encontrada para essa busca." : "Nenhuma candidatura ainda. Comece por “Nova candidatura”."}
+      </p>
+    );
   }
   return (
     <div className="min-w-0 flex-1 overflow-x-auto rounded-[12px] border border-sidebar-border">

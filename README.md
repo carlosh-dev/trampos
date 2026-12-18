@@ -92,6 +92,40 @@ As cores do tema escuro ficam em `web/src/app/globals.css`.
 
 ## Deploy
 
-Com `next build` e `next start`, as rotas Go são compiladas num executável e servidas
-junto com o app. Em plataformas com adapter (como a Vercel), é preciso que o adapter
-suporte `runtime: 'go'`. Como o recurso é experimental, confirme esse suporte antes do deploy.
+### Por que container
+
+Em dezembro de 2026 a Vercel ainda não roda `route.go` como função nativa: o suporte
+depende do adapter da Vercel, que ainda não foi lançado. Por isso o app vai para a Vercel
+como **container** ([Container Runtime](https://vercel.com/docs/functions/runtimes/container), em beta).
+`web/Dockerfile.vercel` compila o front e as rotas Go com `output: "standalone"` e roda
+`node server.js`, que serve as páginas e a API juntas. A mesma imagem funciona em
+qualquer host Docker (Railway, Fly.io, Render).
+
+Quando a Vercel suportar Go nativamente, basta apagar o `Dockerfile.vercel` e voltar o
+projeto para o framework Next.js.
+
+### Passo a passo
+
+1. **Banco no Neon.** Crie o projeto no Neon (ou pela integração do Neon na Vercel).
+   Guarde as duas URLs: a com `-pooler` (para o app) e a direta (para migrações).
+2. **Migrações**, da sua máquina, com a URL direta:
+   ```bash
+   cd web
+   DATABASE_URL='postgres://...neon.tech/neondb?sslmode=require' go run ./cmd/migrate up
+   ```
+3. **Projeto na Vercel.** Importe o repositório e defina **Root Directory = `web`**.
+   O `Dockerfile.vercel` faz a Vercel usar o Container Runtime. Se o projeto já tiver
+   sido criado como Next.js, troque com `vercel project update --framework container --yes`.
+4. **Variáveis de ambiente** (Production e Preview):
+   - `DATABASE_URL`: a URL **com** `-pooler`, terminando em `?sslmode=require`.
+   - `JWT_SECRET`: gere com `openssl rand -base64 48`. Nunca use o valor do `.env.example`.
+5. **Deploy.** Faça push para a `main`. Depois confira `https://<seu-app>/api/v1/health`,
+   que deve responder `{"database":"ok","status":"ok"}`.
+
+### Testar a imagem localmente
+
+```bash
+cd web
+docker build -f Dockerfile.vercel -t trampos .
+docker run --rm -p 3000:80 --env-file ../.env -e DATABASE_URL='postgres://trampos:trampos@host.docker.internal:5432/trampos?sslmode=disable' trampos
+```

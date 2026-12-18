@@ -27,8 +27,9 @@ export function LoginForm() {
     login.mutate(parsed.data);
   }
 
+  // method="post": se o JS ainda não carregou, a senha não vai parar na URL.
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form noValidate method="post" onSubmit={onSubmit} className="flex flex-col gap-3">
       <FormError message={login.error?.message} />
       <FormField name="email" label="E-mail" type="email" autoComplete="email" placeholder="voce@exemplo.com" error={errors.email} />
       <FormField

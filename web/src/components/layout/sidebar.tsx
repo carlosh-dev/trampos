@@ -20,16 +20,18 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { useLogout, useMe } from "@/lib/auth";
+import { useSearch } from "./search";
 import { cn } from "@/lib/utils";
 
-type NavItem = { label: string; href: string; icon: LucideIcon; badge?: number };
+/** `soon`: página ainda não construída, aparece desativada. */
+type NavItem = { label: string; href: string; icon: LucideIcon; soon?: boolean };
 
 const groups: { title: string; items: NavItem[] }[] = [
   {
     title: "Visão geral",
     items: [
-      { label: "Painel", href: "/painel", icon: LayoutGrid },
-      { label: "Agenda de entrevistas", href: "/agenda", icon: CalendarDays },
+      { label: "Painel", href: "/painel", soon: true, icon: LayoutGrid },
+      { label: "Agenda de entrevistas", href: "/agenda", soon: true, icon: CalendarDays },
     ],
   },
   {
@@ -37,22 +39,23 @@ const groups: { title: string; items: NavItem[] }[] = [
     items: [
       { label: "Quadro", href: "/quadro", icon: Columns3 },
       { label: "Todas as candidaturas", href: "/candidaturas", icon: List },
-      { label: "Empresas", href: "/empresas", icon: Building2 },
+      { label: "Empresas", href: "/empresas", soon: true, icon: Building2 },
     ],
   },
   {
     title: "Acompanhamento",
     items: [
-      { label: "Entrevistas", href: "/entrevistas", icon: Mic },
-      { label: "Lembretes", href: "/lembretes", icon: Bell },
-      { label: "Métricas", href: "/metricas", icon: BarChart3 },
+      { label: "Entrevistas", href: "/entrevistas", soon: true, icon: Mic },
+      { label: "Lembretes", href: "/lembretes", soon: true, icon: Bell },
+      { label: "Métricas", href: "/metricas", soon: true, icon: BarChart3 },
     ],
   },
-  { title: "Conta", items: [{ label: "Configurações", href: "/configuracoes", icon: Settings }] },
+  { title: "Conta", items: [{ label: "Configurações", href: "/configuracoes", soon: true, icon: Settings }] },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
+  const { query, setQuery, inputRef } = useSearch();
 
   return (
     <nav
@@ -73,8 +76,12 @@ export function Sidebar() {
         <Search className="size-3.5 text-muted-foreground" />
         <span className="sr-only">Buscar</span>
         <input
+          ref={inputRef}
           type="search"
-          placeholder="Buscar"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+          placeholder="Buscar candidaturas"
           className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
         />
         <kbd className="rounded border border-[#2a2a2f] px-1.5 text-[11px] text-muted-foreground">⌘K</kbd>
@@ -85,6 +92,20 @@ export function Sidebar() {
           <div className="px-2 py-1 text-[11px] font-medium text-muted-foreground">{group.title}</div>
           {group.items.map((item) => {
             const active = pathname.startsWith(item.href);
+            if (item.soon) {
+              return (
+                <span
+                  key={item.href}
+                  aria-disabled
+                  title="Em breve"
+                  className="flex h-8 cursor-default items-center gap-2.5 rounded-[7px] px-2 text-[13.5px] text-[#55555c]"
+                >
+                  <item.icon className="size-4" strokeWidth={1.8} />
+                  <span className="flex-1">{item.label}</span>
+                  <span className="text-[10.5px]">em breve</span>
+                </span>
+              );
+            }
             return (
               <Link
                 key={item.href}
