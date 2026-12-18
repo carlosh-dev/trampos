@@ -92,17 +92,17 @@ As cores do tema escuro ficam em `web/src/app/globals.css`.
 
 ## Deploy
 
-### Por que container
+### Vercel com Go nativo
 
-Em dezembro de 2026 a Vercel ainda não roda `route.go` como função nativa: o suporte
-depende do adapter da Vercel, que ainda não foi lançado. Por isso o app vai para a Vercel
-como **container** ([Container Runtime](https://vercel.com/docs/functions/runtimes/container), em beta).
-`web/Dockerfile.vercel` compila o front e as rotas Go com `output: "standalone"` e roda
-`node server.js`, que serve as páginas e a API juntas. A mesma imagem funciona em
-qualquer host Docker (Railway, Fly.io, Render).
+O adapter da Vercel para Next.js empacota as rotas `route.go` como funções desde
+novembro de 2026 ([nextjs/adapter-vercel#147](https://github.com/nextjs/adapter-vercel/pull/147)).
+O empacotamento do Go roda no builder hospedado da Vercel, então o teste real é o
+primeiro deploy: confira `/api/v1/health` logo depois.
 
-Quando a Vercel suportar Go nativamente, basta apagar o `Dockerfile.vercel` e voltar o
-projeto para o framework Next.js.
+**Plano B:** se as rotas Go não responderem na Vercel, o `web/Dockerfile` roda o app
+inteiro como container ([Container Runtime](https://vercel.com/docs/functions/runtimes/container), beta).
+Troque o projeto com `vercel project update --framework container --yes` e faça um novo
+deploy. A mesma imagem serve para qualquer host Docker.
 
 ### Passo a passo
 
@@ -113,9 +113,8 @@ projeto para o framework Next.js.
    cd web
    DATABASE_URL='postgres://...neon.tech/neondb?sslmode=require' go run ./cmd/migrate up
    ```
-3. **Projeto na Vercel.** Importe o repositório e defina **Root Directory = `web`**.
-   O `Dockerfile.vercel` faz a Vercel usar o Container Runtime. Se o projeto já tiver
-   sido criado como Next.js, troque com `vercel project update --framework container --yes`.
+3. **Projeto na Vercel.** Importe o repositório, defina **Root Directory = `web`** e
+   mantenha o framework Next.js.
 4. **Variáveis de ambiente** (Production e Preview):
    - `DATABASE_URL`: a URL **com** `-pooler`, terminando em `?sslmode=require`.
    - `JWT_SECRET`: gere com `openssl rand -base64 48`. Nunca use o valor do `.env.example`.
@@ -126,6 +125,6 @@ projeto para o framework Next.js.
 
 ```bash
 cd web
-docker build -f Dockerfile.vercel -t trampos .
+docker build -t trampos .
 docker run --rm -p 3000:80 --env-file ../.env -e DATABASE_URL='postgres://trampos:trampos@host.docker.internal:5432/trampos?sslmode=disable' trampos
 ```

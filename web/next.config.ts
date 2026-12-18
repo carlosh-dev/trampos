@@ -17,9 +17,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Gera .next/standalone com o servidor Node e o executável Go das rotas,
-  // usado pela imagem do Dockerfile.vercel.
-  output: "standalone",
+  // Fora da Vercel, gera .next/standalone (servidor Node + executável Go das rotas),
+  // usado pelo Dockerfile. Na Vercel, o adapter dela empacota tudo sozinho.
+  output: process.env.VERCEL ? undefined : "standalone",
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

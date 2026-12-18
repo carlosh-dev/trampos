@@ -1,6 +1,7 @@
 # Imagem de produção do Trampos (front Next.js + API Go em route.go).
-# A Vercel ainda não roda route.go como função nativa, então o app inteiro
-# vai como container (Container Runtime). Também serve para qualquer host Docker.
+# Plano B para a Vercel (Container Runtime) e para qualquer host Docker.
+# Na Vercel, o caminho principal é o deploy nativo de Next.js; esta imagem só é
+# usada se o projeto for trocado para o framework "container".
 
 # ---- build: Node + Go 1.26 ----
 FROM node:24-bookworm-slim AS build
