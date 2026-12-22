@@ -2,6 +2,7 @@ import { Navigate, Outlet, type RouteObject } from "react-router";
 
 import { AgendaView } from "@/components/agenda/agenda-view";
 import { BoardView } from "@/components/board/board-view";
+import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { ErrorPage } from "@/components/layout/error-page";
 import { SearchProvider } from "@/components/layout/search";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -25,6 +26,15 @@ export const routes: RouteObject[] = [
         // Um erro numa página não derruba o menu lateral.
         errorElement: <ErrorPage />,
         children: [
+          {
+            path: "/painel",
+            element: (
+              <>
+                <Topbar trail={["Visão geral", "Painel"]} />
+                <DashboardView />
+              </>
+            ),
+          },
           {
             path: "/agenda",
             element: (
