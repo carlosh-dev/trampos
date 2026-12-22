@@ -37,7 +37,7 @@ const groups: { title: string; items: NavItem[] }[] = [
       { label: "Quadro", href: "/quadro", icon: Columns3 },
       { label: "Todas as candidaturas", href: "/candidaturas", icon: List },
       { label: "Currículos", href: "/curriculos", icon: FileText },
-      { label: "Empresas", href: "/empresas", soon: true, icon: Building2 },
+      { label: "Empresas", href: "/empresas", icon: Building2 },
     ],
   },
   {
@@ -45,7 +45,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     items: [
       { label: "Entrevistas", href: "/entrevistas", icon: Mic },
       { label: "Lembretes", href: "/lembretes", icon: Bell },
-      { label: "Métricas", href: "/metricas", soon: true, icon: BarChart3 },
+      { label: "Métricas", href: "/metricas", icon: BarChart3 },
     ],
   },
   { title: "App", items: [{ label: "Configurações", href: "/configuracoes", soon: true, icon: Settings }] },

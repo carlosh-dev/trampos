@@ -2,12 +2,14 @@ import { Navigate, Outlet, type RouteObject } from "react-router";
 
 import { AgendaView } from "@/components/agenda/agenda-view";
 import { BoardView } from "@/components/board/board-view";
+import { CompaniesView } from "@/components/companies/companies-view";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { ErrorPage } from "@/components/layout/error-page";
 import { SearchProvider } from "@/components/layout/search";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { InterviewsView } from "@/components/interviews/interviews-view";
+import { MetricsView } from "@/components/metrics/metrics-view";
 import { RemindersView } from "@/components/reminders/reminders-view";
 import { ResumesView } from "@/components/resumes/resumes-view";
 
@@ -88,6 +90,24 @@ export const routes: RouteObject[] = [
               <>
                 <Topbar trail={["Acompanhamento", "Lembretes"]} />
                 <RemindersView />
+              </>
+            ),
+          },
+          {
+            path: "/empresas",
+            element: (
+              <>
+                <Topbar trail={["Candidaturas", "Empresas"]} />
+                <CompaniesView />
+              </>
+            ),
+          },
+          {
+            path: "/metricas",
+            element: (
+              <>
+                <Topbar trail={["Acompanhamento", "Métricas"]} />
+                <MetricsView />
               </>
             ),
           },

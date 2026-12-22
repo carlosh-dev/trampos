@@ -39,4 +39,10 @@ it("abre no quadro e navega pelo menu", async () => {
 
   await user.click(screen.getByRole("link", { name: "Currículos" }));
   expect(await screen.findByRole("heading", { name: "Currículos" })).toBeTruthy();
+
+  await user.click(screen.getByRole("link", { name: "Empresas" }));
+  expect(await screen.findByRole("region", { name: "Nimbus" })).toBeTruthy();
+
+  await user.click(screen.getByRole("link", { name: "Métricas" }));
+  expect(await screen.findByRole("region", { name: "Por origem" })).toBeTruthy();
 });

@@ -6,6 +6,7 @@ import { useDetails } from "@/components/board/use-details";
 import { FormError } from "@/components/form/form-field";
 import { EmptyState } from "@/components/layout/empty-state";
 import { ListSection } from "@/components/layout/list-section";
+import { Stat } from "@/components/layout/stat";
 import { Button } from "@/components/ui/button";
 import { useNow } from "@/lib/agenda";
 import { useBoard } from "@/lib/board";
@@ -97,15 +98,6 @@ export function DashboardView() {
         </div>
       )}
     </main>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex flex-col-reverse justify-end gap-0.5 rounded-[10px] border border-sidebar-border bg-card px-3.5 py-2.5">
-      <dt className="text-[12.5px] text-muted-foreground">{label}</dt>
-      <dd className="text-2xl font-semibold tracking-tight">{value}</dd>
-    </div>
   );
 }
 
