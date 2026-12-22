@@ -67,6 +67,7 @@ jobs:
       - run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
       - run: pnpm --dir frontend install --frozen-lockfile
       - run: pnpm --dir frontend lint
+      - run: pnpm --dir frontend test
       - run: wails3 package GOOS=windows ARCH=amd64
       - uses: actions/upload-artifact@v7
         with:

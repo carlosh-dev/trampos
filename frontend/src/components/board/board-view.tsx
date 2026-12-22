@@ -20,7 +20,7 @@ type View = "quadro" | "lista";
 
 export function BoardView({ initialView = "quadro" }: { initialView?: View }) {
   const { data: board, isPending, error, refetch } = useBoard();
-  const { query } = useSearch();
+  const { query, setQuery } = useSearch();
   const [view, setView] = useState<View>(initialView);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [appDialog, setAppDialog] = useState<{ open: boolean; editing: boolean; columnId?: string }>({ open: false, editing: false });
@@ -53,6 +53,12 @@ export function BoardView({ initialView = "quadro" }: { initialView?: View }) {
     onDelete: (column) => setDeleting(column),
     onMove: () => {}, // KanbanBoard fornece a implementação
   };
+
+  const addFirst = (
+    <Button variant="outline" onClick={() => setAppDialog({ open: true, editing: false })}>
+      <Plus /> Registrar a primeira
+    </Button>
+  );
 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-4 px-5 pt-[18px] pb-5">
@@ -103,12 +109,37 @@ export function BoardView({ initialView = "quadro" }: { initialView?: View }) {
 
       {isPending && <BoardSkeleton />}
 
+      {/* No primeiro uso as colunas continuam visíveis, para mostrar como o quadro funciona. */}
+      {board && board.columns.length > 0 && all.length === 0 && view === "quadro" && (
+        <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-sidebar-border bg-card px-4 py-3">
+          <div className="min-w-[240px] flex-1">
+            <h2 className="text-sm font-medium">{firstApplication.title}</h2>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">{firstApplication.text}</p>
+          </div>
+          {addFirst}
+        </div>
+      )}
+
       {board && filtered && (
         <div className="flex min-h-0 flex-1 gap-3">
-          {view === "quadro" ? (
+          {board.columns.length === 0 ? (
+            <EmptyState title="Seu quadro está sem colunas" text="Cada coluna é uma etapa do processo seletivo, como Aplicado ou Entrevista.">
+              <Button onClick={() => setColumnDialog({ open: true, column: null })}>
+                <Columns3 /> Criar a primeira coluna
+              </Button>
+            </EmptyState>
+          ) : all.length === 0 && view === "lista" ? (
+            <EmptyState {...firstApplication}>{addFirst}</EmptyState>
+          ) : query.trim() && matches === 0 ? (
+            <EmptyState title="Nenhuma candidatura encontrada" text={`Nada bate com “${query.trim()}”. A busca olha empresa, cargo, requisitos, origem e observações.`}>
+              <Button variant="outline" onClick={() => setQuery("")}>
+                Limpar busca
+              </Button>
+            </EmptyState>
+          ) : view === "quadro" ? (
             <KanbanBoard board={filtered} selectedId={selectedId} onOpen={setSelectedId} actions={actions} />
           ) : (
-            <ListView columns={filtered.columns} selectedId={selectedId} onOpen={setSelectedId} filtering={!!query.trim()} />
+            <ListView columns={filtered.columns} selectedId={selectedId} onOpen={setSelectedId} />
           )}
           {selected && (
             <DetailPanel
@@ -143,6 +174,21 @@ export function BoardView({ initialView = "quadro" }: { initialView?: View }) {
   );
 }
 
+const firstApplication = {
+  title: "Registre sua primeira candidatura",
+  text: "Só empresa e cargo são obrigatórios. Depois é só arrastar o card conforme o processo avança.",
+};
+
+function EmptyState({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-1.5 py-16 text-center">
+      <h2 className="text-base font-medium">{title}</h2>
+      <p className="max-w-sm text-[13px] text-muted-foreground">{text}</p>
+      <div className="mt-2">{children}</div>
+    </div>
+  );
+}
+
 function summary(apps: number, columns: number, next?: Application) {
   const parts = [
     `${apps} ${apps === 1 ? "candidatura" : "candidaturas"} em ${columns} ${columns === 1 ? "etapa" : "etapas"}`,
@@ -153,7 +199,7 @@ function summary(apps: number, columns: number, next?: Application) {
 
 function BoardSkeleton() {
   return (
-    <div className="flex gap-2.5" aria-hidden>
+    <div role="status" aria-label="Carregando o quadro" className="flex gap-2.5">
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="flex w-[236px] flex-col gap-2">
           <div className="h-9 animate-pulse rounded-[9px] bg-card" />
@@ -169,21 +215,12 @@ function ListView({
   columns,
   selectedId,
   onOpen,
-  filtering,
 }: {
   columns: Column[];
   selectedId: string | null;
   onOpen: (id: string) => void;
-  filtering: boolean;
 }) {
   const rows = columns.flatMap((c) => c.applications.map((a) => ({ app: a, column: c })));
-  if (rows.length === 0) {
-    return (
-      <p className="flex-1 py-10 text-center text-[13px] text-muted-foreground">
-        {filtering ? "Nenhuma candidatura encontrada para essa busca." : "Nenhuma candidatura ainda. Comece por “Nova candidatura”."}
-      </p>
-    );
-  }
   return (
     <div className="min-w-0 flex-1 overflow-x-auto rounded-[12px] border border-sidebar-border">
       <table className="w-full text-left text-[13px]">

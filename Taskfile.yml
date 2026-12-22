@@ -42,3 +42,4 @@ tasks:
       - task: common:install:frontend:deps
       - pnpm --dir frontend exec tsc --noEmit
       - pnpm --dir frontend lint
+      - pnpm --dir frontend test
