@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-26-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -33,7 +33,9 @@ jobs:
       - run: go test ./internal/...
 
   macos:
-    runs-on: macos-latest
+    # Os Macs ARM do GitHub andam sem vaga e a execução é cancelada na fila. O .dmg sai
+    # universal (Apple Silicon e Intel) em qualquer um dos dois.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
