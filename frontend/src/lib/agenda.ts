@@ -1,29 +1,29 @@
 import { useEffect, useState } from "react";
 
-import type { Application, Board, Column } from "@/lib/schemas";
+import { isUpcoming } from "@/lib/format";
+import type { Application, Board, Column, Interview } from "@/lib/schemas";
 
 const MINUTE = 60_000;
-/** Depois do horário, a entrevista ainda fica na lista por uma hora, para quem entra atrasado achar o link. */
-const ONGOING = 60 * MINUTE;
 
-export type Interview = { app: Application; column: Column; at: Date };
-export type AgendaDay = { key: string; label: string; interviews: Interview[] };
+export type AgendaItem = { app: Application; column: Column; interview: Interview; at: Date };
+export type AgendaDay = { key: string; label: string; items: AgendaItem[] };
 
-/** Separa as entrevistas em próximas, agrupadas por dia, e passadas, da mais recente para a mais antiga. */
-export function buildAgenda(board: Board, now: number): { days: AgendaDay[]; past: Interview[] } {
-  const all = board.columns
+/** Entrevistas que ainda não passaram, agrupadas por dia. */
+export function buildAgenda(board: Board, now: number): AgendaDay[] {
+  const items: AgendaItem[] = board.columns
     .flatMap((column) =>
-      column.applications.flatMap((app) => (app.nextInterviewAt ? [{ app, column, at: new Date(app.nextInterviewAt) }] : [])),
+      column.applications.flatMap((app) => app.interviews.map((interview) => ({ app, column, interview, at: new Date(interview.at) }))),
     )
+    .filter((i) => isUpcoming(i.interview.at, now))
     .sort((a, b) => a.at.getTime() - b.at.getTime());
 
   const days: AgendaDay[] = [];
-  for (const interview of all.filter((i) => i.at.getTime() > now - ONGOING)) {
-    const key = interview.at.toDateString();
-    if (days.at(-1)?.key !== key) days.push({ key, label: dayLabel(interview.at, now), interviews: [] });
-    days.at(-1)!.interviews.push(interview);
+  for (const item of items) {
+    const key = item.at.toDateString();
+    if (days.at(-1)?.key !== key) days.push({ key, label: dayLabel(item.at, now), items: [] });
+    days.at(-1)!.items.push(item);
   }
-  return { days, past: all.filter((i) => i.at.getTime() <= now - ONGOING).reverse() };
+  return days;
 }
 
 const weekday = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" });

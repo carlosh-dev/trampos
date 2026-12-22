@@ -17,32 +17,31 @@ import (
 // ---- Respostas ----
 
 type applicationResponse struct {
-	ID              string   `json:"id"`
-	ColumnID        string   `json:"columnId"`
-	Position        float64  `json:"position"`
-	Company         string   `json:"company"`
-	Role            string   `json:"role"`
-	JobURL          *string  `json:"jobUrl"`
-	InterviewURL    *string  `json:"interviewUrl"`
-	NextInterviewAt *string  `json:"nextInterviewAt"`
-	Requirements    []string `json:"requirements"`
-	Notes           string   `json:"notes"`
-	Source          string   `json:"source"`
-	WorkModel       string   `json:"workModel"`
-	Favorite        bool     `json:"favorite"`
-	AppliedAt       *string  `json:"appliedAt"` // AAAA-MM-DD
-	ResumeID        *string  `json:"resumeId"`
-	CreatedAt       string   `json:"createdAt"`
-	UpdatedAt       string   `json:"updatedAt"`
+	ID           string              `json:"id"`
+	ColumnID     string              `json:"columnId"`
+	Position     float64             `json:"position"`
+	Company      string              `json:"company"`
+	Role         string              `json:"role"`
+	JobURL       *string             `json:"jobUrl"`
+	Interviews   []interviewResponse `json:"interviews"` // da mais antiga para a mais nova
+	Requirements []string            `json:"requirements"`
+	Notes        string              `json:"notes"`
+	Source       string              `json:"source"`
+	WorkModel    string              `json:"workModel"`
+	Favorite     bool                `json:"favorite"`
+	AppliedAt    *string             `json:"appliedAt"` // AAAA-MM-DD
+	ResumeID     *string             `json:"resumeId"`
+	CreatedAt    string              `json:"createdAt"`
+	UpdatedAt    string              `json:"updatedAt"`
 }
 
-func toApplication(a store.Application) applicationResponse {
+func toApplication(a store.Application, interviews []store.Interview) applicationResponse {
 	reqs := []string{}
 	_ = json.Unmarshal([]byte(a.Requirements), &reqs) // o banco garante JSON válido
 	return applicationResponse{
 		ID: a.ID, ColumnID: a.ColumnID, Position: a.Position,
-		Company: a.Company, Role: a.Role, JobURL: a.JobUrl, InterviewURL: a.InterviewUrl,
-		NextInterviewAt: a.NextInterviewAt, Requirements: reqs, Notes: a.Notes,
+		Company: a.Company, Role: a.Role, JobURL: a.JobUrl, Interviews: toInterviews(interviews),
+		Requirements: reqs, Notes: a.Notes,
 		Source: a.Source, WorkModel: a.WorkModel, Favorite: a.Favorite, AppliedAt: a.AppliedAt, ResumeID: a.ResumeID,
 		CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt,
 	}
@@ -61,6 +60,22 @@ func toColumn(c store.BoardColumn) columnResponse {
 }
 
 // ---- Entradas ----
+
+const linkError = "Use um link completo, começando com https://."
+
+// parseLink aceita só http e https. Vazio limpa o campo.
+func parseLink(src string) (*string, bool) {
+	v := strings.TrimSpace(src)
+	if v == "" {
+		return nil, true
+	}
+	u, err := url.Parse(v)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || len(v) > 2048 {
+		return nil, false
+	}
+	return &v, true
+}
+
 // Em PATCH, campo ausente mantém o valor atual; string vazia limpa os campos opcionais.
 
 var hexColor = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
@@ -97,20 +112,18 @@ func (in *columnInput) apply(c *store.BoardColumn) map[string]string {
 }
 
 type applicationInput struct {
-	ColumnID        *string   `json:"columnId"`
-	Position        *float64  `json:"position"`
-	Company         *string   `json:"company"`
-	Role            *string   `json:"role"`
-	JobURL          *string   `json:"jobUrl"`
-	InterviewURL    *string   `json:"interviewUrl"`
-	NextInterviewAt *string   `json:"nextInterviewAt"` // RFC 3339, ou "" para limpar
-	Requirements    *[]string `json:"requirements"`
-	Notes           *string   `json:"notes"`
-	Source          *string   `json:"source"`
-	WorkModel       *string   `json:"workModel"`
-	Favorite        *bool     `json:"favorite"`
-	AppliedAt       *string   `json:"appliedAt"` // AAAA-MM-DD, ou "" para limpar
-	ResumeID        *string   `json:"resumeId"`  // "" para desvincular
+	ColumnID     *string   `json:"columnId"`
+	Position     *float64  `json:"position"`
+	Company      *string   `json:"company"`
+	Role         *string   `json:"role"`
+	JobURL       *string   `json:"jobUrl"`
+	Requirements *[]string `json:"requirements"`
+	Notes        *string   `json:"notes"`
+	Source       *string   `json:"source"`
+	WorkModel    *string   `json:"workModel"`
+	Favorite     *bool     `json:"favorite"`
+	AppliedAt    *string   `json:"appliedAt"` // AAAA-MM-DD, ou "" para limpar
+	ResumeID     *string   `json:"resumeId"`  // "" para desvincular
 }
 
 // apply valida a entrada e copia os campos presentes para a. columnID é
@@ -151,34 +164,12 @@ func (in *applicationInput) apply(a *store.Application) (columnID *string, errs 
 	text("notes", in.Notes, &a.Notes, 0, 5000, "")
 	text("source", in.Source, &a.Source, 0, 60, "")
 
-	link := func(field string, src *string, dst **string) {
-		if src == nil {
-			return
+	if in.JobURL != nil {
+		v, ok := parseLink(*in.JobURL)
+		if !ok {
+			errs["jobUrl"] = linkError
 		}
-		v := strings.TrimSpace(*src)
-		if v == "" {
-			*dst = nil
-			return
-		}
-		u, err := url.Parse(v)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || len(v) > 2048 {
-			errs[field] = "Use um link completo, começando com https://."
-			return
-		}
-		*dst = &v
-	}
-	link("jobUrl", in.JobURL, &a.JobUrl)
-	link("interviewUrl", in.InterviewURL, &a.InterviewUrl)
-
-	if in.NextInterviewAt != nil {
-		if *in.NextInterviewAt == "" {
-			a.NextInterviewAt = nil
-		} else if t, err := time.Parse(time.RFC3339, *in.NextInterviewAt); err != nil {
-			errs["nextInterviewAt"] = "Data e hora inválidas."
-		} else {
-			v := t.UTC().Format(time.RFC3339)
-			a.NextInterviewAt = &v
-		}
+		a.JobUrl = v
 	}
 	if in.AppliedAt != nil {
 		if *in.AppliedAt == "" {

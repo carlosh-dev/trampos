@@ -34,10 +34,10 @@ export function useSearch() {
 
 const normalize = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-/** Procura em empresa, cargo, requisitos, origem e observações, sem diferenciar acentos. */
+/** Procura em empresa, cargo, requisitos, origem, observações e entrevistas, sem diferenciar acentos. */
 export function matchesSearch(app: Application, query: string) {
   const terms = normalize(query).split(/\s+/).filter(Boolean);
   if (terms.length === 0) return true;
-  const text = normalize([app.company, app.role, app.source, app.notes, ...app.requirements].join(" "));
+  const text = normalize([app.company, app.role, app.source, app.notes, ...app.requirements, ...app.interviews.flatMap((i) => [i.title, i.notes])].join(" "));
   return terms.every((t) => text.includes(t));
 }

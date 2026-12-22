@@ -5,8 +5,9 @@ import { FormError } from "@/components/form/form-field";
 import { EmptyState } from "@/components/layout/empty-state";
 import { matchesSearch, useSearch } from "@/components/layout/search";
 import { Button } from "@/components/ui/button";
+import { buildAgenda, useNow, type AgendaItem } from "@/lib/agenda";
 import { useBoard } from "@/lib/board";
-import { isUpcoming, shortDate, shortWhen } from "@/lib/format";
+import { nextInterview, shortDate, shortWhen } from "@/lib/format";
 import { WORK_MODELS, type Application, type Column } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 import { ApplicationDialog } from "./application-dialog";
@@ -28,13 +29,8 @@ export function BoardView({ initialView = "quadro" }: { initialView?: View }) {
 
   const all = useMemo(() => board?.columns.flatMap((c) => c.applications) ?? [], [board]);
   const selected = all.find((a) => a.id === selectedId) ?? null;
-  const nextInterview = useMemo(
-    () =>
-      all
-        .filter((a) => isUpcoming(a.nextInterviewAt))
-        .sort((a, b) => a.nextInterviewAt!.localeCompare(b.nextInterviewAt!))[0],
-    [all],
-  );
+  const now = useNow();
+  const upcoming = useMemo(() => (board ? buildAgenda(board, now)[0]?.items[0] : undefined), [board, now]);
 
   // Com busca ativa, o quadro mostra só as candidaturas que batem.
   const filtered = useMemo(
@@ -69,7 +65,7 @@ export function BoardView({ initialView = "quadro" }: { initialView?: View }) {
               ? "Carregando…"
               : query.trim()
                 ? `${matches} de ${all.length} ${all.length === 1 ? "candidatura" : "candidaturas"} para “${query.trim()}”`
-                : summary(all.length, board.columns.length, nextInterview)}
+                : summary(all.length, board.columns.length, upcoming)}
           </p>
         </div>
         <div role="group" aria-label="Visualização" className="flex h-9 rounded-md border border-border bg-card p-0.5">
@@ -130,7 +126,7 @@ export function BoardView({ initialView = "quadro" }: { initialView?: View }) {
           ) : all.length === 0 && view === "lista" ? (
             <EmptyState {...firstApplication}>{addFirst}</EmptyState>
           ) : query.trim() && matches === 0 ? (
-            <EmptyState title="Nenhuma candidatura encontrada" text={`Nada bate com “${query.trim()}”. A busca olha empresa, cargo, requisitos, origem e observações.`}>
+            <EmptyState title="Nenhuma candidatura encontrada" text={`Nada bate com “${query.trim()}”. A busca olha empresa, cargo, requisitos, origem, observações e entrevistas.`}>
               <Button variant="outline" onClick={() => setQuery("")}>
                 Limpar busca
               </Button>
@@ -178,11 +174,11 @@ const firstApplication = {
   text: "Só empresa e cargo são obrigatórios. Depois é só arrastar o card conforme o processo avança.",
 };
 
-function summary(apps: number, columns: number, next?: Application) {
+function summary(apps: number, columns: number, next?: AgendaItem) {
   const parts = [
     `${apps} ${apps === 1 ? "candidatura" : "candidaturas"} em ${columns} ${columns === 1 ? "etapa" : "etapas"}`,
   ];
-  if (next) parts.push(`próxima entrevista: ${next.company}, ${shortWhen(next.nextInterviewAt!)}`);
+  if (next) parts.push(`próxima entrevista: ${next.app.company}, ${shortWhen(next.interview.at)}`);
   return parts.join(" · ");
 }
 
@@ -198,6 +194,11 @@ function BoardSkeleton() {
       ))}
     </div>
   );
+}
+
+function InterviewCell({ app }: { app: Application }) {
+  const next = nextInterview(app);
+  return <td className={cn("px-3 py-2", next ? "text-warning" : "text-muted-foreground")}>{next ? shortWhen(next.at) : "—"}</td>;
 }
 
 function ListView({
@@ -243,9 +244,7 @@ function ListView({
                   {column.name}
                 </span>
               </td>
-              <td className={cn("px-3 py-2", isUpcoming(app.nextInterviewAt) ? "text-[#FBBF24]" : "text-muted-foreground")}>
-                {app.nextInterviewAt ? shortWhen(app.nextInterviewAt) : "—"}
-              </td>
+              <InterviewCell app={app} />
               <td className="px-3 py-2 text-muted-foreground">{app.appliedAt ? shortDate(app.appliedAt) : "—"}</td>
               <td className="px-3 py-2 text-muted-foreground">{app.workModel ? WORK_MODELS[app.workModel] : "—"}</td>
             </tr>

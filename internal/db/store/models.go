@@ -5,23 +5,21 @@
 package store
 
 type Application struct {
-	ID              string
-	ColumnID        string
-	Position        float64
-	Company         string
-	Role            string
-	JobUrl          *string
-	InterviewUrl    *string
-	NextInterviewAt *string
-	Requirements    string
-	Notes           string
-	Source          string
-	WorkModel       string
-	Favorite        bool
-	AppliedAt       *string
-	ResumeID        *string
-	CreatedAt       string
-	UpdatedAt       string
+	ID           string
+	ColumnID     string
+	Position     float64
+	Company      string
+	Role         string
+	JobUrl       *string
+	Requirements string
+	Notes        string
+	Source       string
+	WorkModel    string
+	Favorite     bool
+	AppliedAt    *string
+	ResumeID     *string
+	CreatedAt    string
+	UpdatedAt    string
 }
 
 type Board struct {
@@ -37,6 +35,16 @@ type BoardColumn struct {
 	Color     string
 	Position  float64
 	CreatedAt string
+}
+
+type Interview struct {
+	ID            string
+	ApplicationID string
+	Title         string
+	At            string
+	Url           *string
+	Notes         string
+	CreatedAt     string
 }
 
 type Resume struct {

@@ -8,8 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { fieldErrorsFrom } from "@/lib/api";
 import { useCreateApplication, useUpdateApplication } from "@/lib/board";
 import { useResumes } from "@/lib/resumes";
-import { toLocalInput } from "@/lib/format";
-import { applicationFormSchema, toApplicationPayload, WORK_MODELS, type Application, type Column } from "@/lib/schemas";
+import { applicationFormSchema, WORK_MODELS, type Application, type Column } from "@/lib/schemas";
 
 type Errors = Record<string, string | undefined>;
 
@@ -86,7 +85,7 @@ function ApplicationForm({
       return;
     }
     setErrors({});
-    const payload = toApplicationPayload(parsed.data);
+    const payload = parsed.data;
     const handlers = {
       onSuccess: (res: { application: Application }) => onDone(res.application),
       onError: (err: unknown) => setErrors(fieldErrorsFrom(err)),
@@ -134,17 +133,6 @@ function ApplicationForm({
             ))}
           </select>
         </div>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <FormField
-          name="nextInterviewAt"
-          label="Próxima entrevista"
-          type="datetime-local"
-          defaultValue={toLocalInput(app?.nextInterviewAt ?? null)}
-          error={errors.nextInterviewAt}
-        />
-        <FormField name="interviewUrl" label="Link da entrevista" type="url" defaultValue={app?.interviewUrl ?? ""} placeholder="https://meet.google.com/…" error={errors.interviewUrl} />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">

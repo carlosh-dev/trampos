@@ -3,12 +3,13 @@ import { CSS } from "@dnd-kit/utilities";
 import { TriangleAlert } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { interviewAlert, isUpcoming, relativeDays, shortDate, shortWhen } from "@/lib/format";
+import { interviewAlert, nextInterview, relativeDays, shortDate, shortWhen } from "@/lib/format";
 import { WORK_MODELS, type Application } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 
 function when(app: Application): { text: string; hot: boolean } {
-  if (isUpcoming(app.nextInterviewAt)) return { text: shortWhen(app.nextInterviewAt!), hot: true };
+  const next = nextInterview(app);
+  if (next) return { text: shortWhen(next.at), hot: true };
   if (app.appliedAt) return { text: shortDate(app.appliedAt), hot: false };
   return { text: relativeDays(app.createdAt), hot: false };
 }

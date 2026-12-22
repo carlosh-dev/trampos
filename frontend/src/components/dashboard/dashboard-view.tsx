@@ -65,14 +65,14 @@ export function DashboardView() {
             </dl>
 
             <ListSection title="Próximas entrevistas" action={<More to="/agenda">Ver agenda</More>}>
-              {data.interviews.slice(0, LIMIT).map((interview) => (
+              {data.interviews.slice(0, LIMIT).map((item) => (
                 <InterviewRow
-                  key={interview.app.id}
-                  interview={interview}
+                  key={item.interview.id}
+                  item={item}
                   now={now}
-                  when={interview.at.getTime() > now ? shortWhen(interview.app.nextInterviewAt!, now) : undefined}
-                  selected={interview.app.id === details.selectedId}
-                  onOpen={() => details.open(interview.app.id)}
+                  when={shortWhen(item.interview.at, now)}
+                  selected={item.app.id === details.selectedId}
+                  onOpen={() => details.open(item.app.id)}
                 />
               ))}
               {data.interviews.length === 0 && <Nothing>Nenhuma entrevista marcada.</Nothing>}

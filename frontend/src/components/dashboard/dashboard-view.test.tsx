@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildDashboard } from "@/lib/dashboard";
 import type { Application, Board } from "@/lib/schemas";
-import { columnId, makeApplication, makeBoard } from "@/test/fixtures";
+import { columnId, makeApplication, makeBoard, makeInterview } from "@/test/fixtures";
 import { DashboardView } from "./dashboard-view";
 
 const daysAgo = (days: number, now = Date.now()) => new Date(now - days * 86_400_000).toISOString();
@@ -30,8 +30,8 @@ describe("buildDashboard", () => {
           app("Quinze", 15),
           app("Vinte", 20),
           app("Recente", 13),
-          app("Com entrevista", 20, { nextInterviewAt: daysAgo(-3, now) }),
-          app("Entrevista passada", 16, { nextInterviewAt: daysAgo(16, now) }),
+          app("Com entrevista", 20, { interviews: [makeInterview(daysAgo(16, now)), makeInterview(daysAgo(-3, now))] }),
+          app("Entrevista passada", 16, { interviews: [makeInterview(daysAgo(16, now))] }),
         ],
         [app("Encerrada", 60)],
       ),

@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { SearchProvider, useSearch } from "@/components/layout/search";
 import type { Board } from "@/lib/schemas";
-import { makeApplication, makeBoard } from "@/test/fixtures";
+import { makeApplication, makeBoard, makeInterview } from "@/test/fixtures";
 import { BoardView } from "./board-view";
 
 function SearchBox() {
@@ -70,7 +70,7 @@ describe("quadro", () => {
 
   it("destaca a entrevista próxima no card e no resumo", async () => {
     const soon = new Date(Date.now() + 5 * 3_600_000).toISOString();
-    renderBoard(makeBoard([makeApplication({ company: "Itaú", nextInterviewAt: soon }), makeApplication({ position: 2000 })]));
+    renderBoard(makeBoard([makeApplication({ company: "Itaú", interviews: [makeInterview(soon)] }), makeApplication({ position: 2000 })]));
     expect(await screen.findByText("Entrevista em 5h")).toBeTruthy();
     expect(screen.getByText(/próxima entrevista: Itaú/)).toBeTruthy();
   });

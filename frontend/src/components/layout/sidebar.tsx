@@ -41,7 +41,7 @@ const groups: { title: string; items: NavItem[] }[] = [
   {
     title: "Acompanhamento",
     items: [
-      { label: "Entrevistas", href: "/entrevistas", soon: true, icon: Mic },
+      { label: "Entrevistas", href: "/entrevistas", icon: Mic },
       { label: "Lembretes", href: "/lembretes", soon: true, icon: Bell },
       { label: "Métricas", href: "/metricas", soon: true, icon: BarChart3 },
     ],

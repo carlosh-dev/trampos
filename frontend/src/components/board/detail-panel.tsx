@@ -1,13 +1,15 @@
-import { CalendarClock, ExternalLink, Pencil, Star, Trash2, Video, X } from "lucide-react";
+import { ExternalLink, Pencil, Plus, Star, Trash2, X } from "lucide-react";
 import { useState } from "react";
 
 import { FormError } from "@/components/form/form-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { InterviewDialog, type InterviewTarget } from "@/components/interviews/interview-dialog";
+import { InterviewList } from "@/components/interviews/interview-list";
 import { ResumeField } from "@/components/resumes/resume-field";
 import { useDeleteApplication, useUpdateApplication } from "@/lib/board";
-import { fullWhen, hostname, isUpcoming, relativeDays, shortDate } from "@/lib/format";
+import { hostname, relativeDays, shortDate } from "@/lib/format";
 import { WORK_MODELS, type Application, type Column } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +26,7 @@ export function DetailPanel({
 }) {
   const update = useUpdateApplication();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const upcoming = isUpcoming(app.nextInterviewAt);
+  const [interview, setInterview] = useState<InterviewTarget | null>(null);
 
   return (
     <aside
@@ -60,22 +62,15 @@ export function DetailPanel({
         {app.workModel && <Badge>{WORK_MODELS[app.workModel]}</Badge>}
       </div>
 
-      {app.nextInterviewAt && (
-        <div className={cn("flex flex-col gap-2 rounded-[10px] border p-3", upcoming ? "border-primary/60 bg-primary/5" : "border-sidebar-border")}>
-          <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-            <CalendarClock className="size-3.5" />
-            {upcoming ? "Próxima entrevista" : "Última entrevista"}
-          </p>
-          <p className="text-[14px] font-medium">{fullWhen(app.nextInterviewAt)}</p>
-          {app.interviewUrl && upcoming && (
-            <Button asChild size="sm" className="mt-0.5">
-              <a href={app.interviewUrl} target="_blank" rel="noreferrer">
-                <Video /> Entrar na entrevista
-              </a>
-            </Button>
-          )}
+      <section aria-label="Entrevistas" className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <h3 className="text-[12px] text-muted-foreground">Entrevistas</h3>
+          <Button size="sm" variant="ghost" onClick={() => setInterview({ app, interview: null })}>
+            <Plus /> Adicionar entrevista
+          </Button>
         </div>
-      )}
+        <InterviewList app={app} onEdit={(i) => setInterview({ app, interview: i })} />
+      </section>
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
         <dt className="text-muted-foreground">Aplicado em</dt>
@@ -93,17 +88,6 @@ export function DetailPanel({
             <span className="text-muted-foreground">Sem link</span>
           )}
         </dd>
-        {app.interviewUrl && !upcoming && (
-          <>
-            <dt className="text-muted-foreground">Entrevista</dt>
-            <dd className="min-w-0">
-              <a href={app.interviewUrl} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 text-primary hover:underline">
-                <span className="truncate">{hostname(app.interviewUrl)}</span>
-                <ExternalLink className="size-3 shrink-0" />
-              </a>
-            </dd>
-          </>
-        )}
       </dl>
 
       <ResumeField app={app} />
@@ -135,6 +119,7 @@ export function DetailPanel({
         </Button>
       </div>
 
+      <InterviewDialog target={interview} onClose={() => setInterview(null)} />
       <DeleteApplicationDialog app={confirmDelete ? app : null} onOpenChange={setConfirmDelete} onDeleted={onClose} />
     </aside>
   );

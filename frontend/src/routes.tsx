@@ -7,6 +7,7 @@ import { ErrorPage } from "@/components/layout/error-page";
 import { SearchProvider } from "@/components/layout/search";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import { InterviewsView } from "@/components/interviews/interviews-view";
 import { ResumesView } from "@/components/resumes/resumes-view";
 
 export const routes: RouteObject[] = [
@@ -68,6 +69,15 @@ export const routes: RouteObject[] = [
               <>
                 <Topbar trail={["Candidaturas", "Currículos"]} />
                 <ResumesView />
+              </>
+            ),
+          },
+          {
+            path: "/entrevistas",
+            element: (
+              <>
+                <Topbar trail={["Acompanhamento", "Entrevistas"]} />
+                <InterviewsView />
               </>
             ),
           },

@@ -7,9 +7,11 @@ import {
   applicationSchema,
   boardSchema,
   columnSchema,
+  interviewSchema,
   type Application,
   type Board,
   type Column,
+  type InterviewFormValues,
 } from "@/lib/schemas";
 
 export const boardKey = ["board"] as const;
@@ -71,8 +73,7 @@ const json = (method: string, body?: unknown): RequestInit => ({
 
 // ---- Candidaturas ----
 
-export type ApplicationPayload = Partial<Omit<Application, "id" | "createdAt" | "updatedAt" | "nextInterviewAt" | "resumeId">> & {
-  nextInterviewAt?: string;
+export type ApplicationPayload = Partial<Omit<Application, "id" | "createdAt" | "updatedAt" | "interviews" | "resumeId">> & {
   /** "" desvincula. */
   resumeId?: string;
 };
@@ -95,7 +96,6 @@ export function useUpdateApplication() {
       const next: Application = {
         ...current,
         ...patch,
-        nextInterviewAt: patch.nextInterviewAt === undefined ? current.nextInterviewAt : patch.nextInterviewAt || null,
         resumeId: patch.resumeId === undefined ? current.resumeId : patch.resumeId || null,
       } as Application;
       return {
@@ -117,6 +117,33 @@ export function useDeleteApplication() {
       ...board,
       columns: board.columns.map((c) => ({ ...c, applications: c.applications.filter((a) => a.id !== id) })),
     }),
+  );
+}
+
+// ---- Entrevistas ----
+// A ordem depende da data, então a tela espera a resposta em vez de adivinhar.
+
+const interviewResult = z.object({ interview: interviewSchema });
+
+export function useCreateInterview() {
+  return useBoardMutation(
+    ({ applicationId, ...body }: InterviewFormValues & { applicationId: string }) =>
+      api(`/applications/${applicationId}/interviews`, interviewResult, json("POST", body)),
+    (board) => board,
+  );
+}
+
+export function useUpdateInterview() {
+  return useBoardMutation(
+    ({ id, ...body }: InterviewFormValues & { id: string }) => api(`/interviews/${id}`, interviewResult, json("PATCH", body)),
+    (board) => board,
+  );
+}
+
+export function useDeleteInterview() {
+  return useBoardMutation(
+    (id: string) => api(`/interviews/${id}`, z.null(), json("DELETE")),
+    (board) => board,
   );
 }
 

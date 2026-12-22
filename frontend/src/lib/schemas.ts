@@ -10,6 +10,15 @@ import { z } from "zod";
 export const WORK_MODELS = { "": "Não informado", remoto: "Remoto", hibrido: "Híbrido", presencial: "Presencial" } as const;
 export type WorkModel = keyof typeof WORK_MODELS;
 
+export const interviewSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  at: z.string(),
+  url: z.string().nullable(),
+  notes: z.string(),
+});
+export type Interview = z.infer<typeof interviewSchema>;
+
 export const applicationSchema = z.object({
   id: z.uuid(),
   columnId: z.uuid(),
@@ -17,8 +26,8 @@ export const applicationSchema = z.object({
   company: z.string(),
   role: z.string(),
   jobUrl: z.string().nullable(),
-  interviewUrl: z.string().nullable(),
-  nextInterviewAt: z.string().nullable(),
+  /** Da mais antiga para a mais nova. */
+  interviews: z.array(interviewSchema),
   requirements: z.array(z.string()),
   notes: z.string(),
   source: z.string(),
@@ -65,7 +74,7 @@ export const resumeFormSchema = z.object({
 });
 
 // ---- Formulários ----
-// Mesmas regras de internal/httpapi/board_types.go.
+// Mesmas regras de internal/httpapi (board_types.go e interview_handlers.go).
 
 const optionalUrl = z
   .string()
@@ -78,9 +87,6 @@ export const applicationFormSchema = z.object({
   role: z.string().trim().min(1, "Informe o cargo.").max(120, "Texto longo demais."),
   columnId: z.uuid("Escolha uma coluna."),
   jobUrl: optionalUrl,
-  interviewUrl: optionalUrl,
-  /** Valor de <input type="datetime-local">, no fuso do navegador. */
-  nextInterviewAt: z.string().refine((v) => v === "" || !Number.isNaN(new Date(v).getTime()), "Data e hora inválidas."),
   appliedAt: z.string().refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Data inválida."),
   requirements: z
     .string()
@@ -93,12 +99,18 @@ export const applicationFormSchema = z.object({
   resumeId: z.union([z.literal(""), z.uuid()]),
   favorite: z.boolean(),
 });
-export type ApplicationFormValues = z.output<typeof applicationFormSchema>;
 
-/** Converte o formulário validado para o corpo que a API espera. */
-export function toApplicationPayload(v: ApplicationFormValues) {
-  return { ...v, nextInterviewAt: v.nextInterviewAt ? new Date(v.nextInterviewAt).toISOString() : "" };
-}
+export const interviewFormSchema = z.object({
+  title: z.string().trim().max(120, "Texto longo demais."),
+  /** Entra como <input type="datetime-local">, no fuso do computador, e sai em UTC. */
+  at: z
+    .string()
+    .refine((v) => !Number.isNaN(new Date(v).getTime()), "Informe a data e a hora.")
+    .transform((v) => new Date(v).toISOString()),
+  url: optionalUrl,
+  notes: z.string().trim().max(5000, "Texto longo demais."),
+});
+export type InterviewFormValues = z.output<typeof interviewFormSchema>;
 
 export const columnFormSchema = z.object({
   name: z.string().trim().min(1, "Dê um nome para a coluna.").max(60, "Use no máximo 60 caracteres."),

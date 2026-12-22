@@ -57,7 +57,7 @@ func TestBoardFlow(t *testing.T) {
 	// Criar candidatura.
 	rec := do(t, h, "POST", "/api/v1/applications", fmt.Sprintf(`{
 		"columnId": %q, "company": " Nimbus ", "role": "Engenheiro Go",
-		"jobUrl": "https://vagas.exemplo.com/1", "nextInterviewAt": "2026-12-18T14:00:00-03:00",
+		"jobUrl": "https://vagas.exemplo.com/1",
 		"requirements": ["Go", "go", " Postgres ", ""], "appliedAt": "2026-12-01", "workModel": "remoto"
 	}`, interesse))
 	if rec.Code != http.StatusCreated {
@@ -113,12 +113,12 @@ func TestApplicationValidation(t *testing.T) {
 
 	rec := do(t, h, "POST", "/api/v1/applications", fmt.Sprintf(`{
 		"columnId": %q, "company": "", "role": "", "jobUrl": "javascript:alert(1)",
-		"nextInterviewAt": "amanhã", "workModel": "lua"
+		"workModel": "lua"
 	}`, col))
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("create inválido = %d %s", rec.Code, rec.Body)
 	}
-	for _, f := range []string{"company", "role", "jobUrl", "nextInterviewAt", "workModel"} {
+	for _, f := range []string{"company", "role", "jobUrl", "workModel"} {
 		if !strings.Contains(rec.Body.String(), `"`+f+`"`) {
 			t.Errorf("faltou erro para %s: %s", f, rec.Body)
 		}

@@ -7,7 +7,7 @@ import { ListSection } from "@/components/layout/list-section";
 import { EmptyState } from "@/components/layout/empty-state";
 import { matchesSearch, useSearch } from "@/components/layout/search";
 import { Button } from "@/components/ui/button";
-import { buildAgenda, useNow, type Interview } from "@/lib/agenda";
+import { buildAgenda, useNow } from "@/lib/agenda";
 import { useBoard } from "@/lib/board";
 import type { Board } from "@/lib/schemas";
 import { InterviewRow } from "./interview-row";
@@ -19,19 +19,8 @@ export function AgendaView() {
   const details = useDetails(board);
 
   const agenda = useMemo(() => board && buildAgenda(search(board, query), now), [board, query, now]);
-  const upcoming = agenda?.days.reduce((n, d) => n + d.interviews.length, 0) ?? 0;
-  const empty = agenda && upcoming === 0 && agenda.past.length === 0;
-
-  const row = (interview: Interview, past = false) => (
-    <InterviewRow
-      key={interview.app.id}
-      interview={interview}
-      now={now}
-      past={past}
-      selected={interview.app.id === details.selectedId}
-      onOpen={() => details.open(interview.app.id)}
-    />
-  );
+  const upcoming = agenda?.reduce((n, d) => n + d.items.length, 0) ?? 0;
+  const empty = agenda && upcoming === 0;
 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-4 px-5 pt-[18px] pb-5">
@@ -64,7 +53,7 @@ export function AgendaView() {
       {agenda && (
         <div className="flex min-h-0 flex-1 gap-3">
           {empty && query.trim() ? (
-            <EmptyState title="Nenhuma entrevista encontrada" text={`Nenhuma candidatura com entrevista bate com “${query.trim()}”.`}>
+            <EmptyState title="Nenhuma entrevista encontrada" text={`Nenhuma entrevista marcada bate com “${query.trim()}”.`}>
               <Button variant="outline" onClick={() => setQuery("")}>
                 Limpar busca
               </Button>
@@ -72,7 +61,7 @@ export function AgendaView() {
           ) : empty ? (
             <EmptyState
               title="Nenhuma entrevista marcada"
-              text="Preencha a data da próxima entrevista em uma candidatura e ela aparece aqui."
+              text="Abra uma candidatura no quadro e adicione uma entrevista. As que já aconteceram ficam em Entrevistas."
             >
               <Button asChild variant="outline">
                 <Link to="/quadro">Ir para o quadro</Link>
@@ -80,13 +69,19 @@ export function AgendaView() {
             </EmptyState>
           ) : (
             <div className="flex min-w-0 flex-1 flex-col gap-4">
-              {upcoming === 0 && <p className="text-[13px] text-muted-foreground">Nenhuma entrevista pela frente.</p>}
-              {agenda.days.map((day) => (
+              {agenda.map((day) => (
                 <ListSection key={day.key} title={day.label}>
-                  {day.interviews.map((i) => row(i))}
+                  {day.items.map((item) => (
+                    <InterviewRow
+                      key={item.interview.id}
+                      item={item}
+                      now={now}
+                      selected={item.app.id === details.selectedId}
+                      onOpen={() => details.open(item.app.id)}
+                    />
+                  ))}
                 </ListSection>
               ))}
-              {agenda.past.length > 0 && <ListSection title="Já aconteceram">{agenda.past.map((i) => row(i, true))}</ListSection>}
             </div>
           )}
           {details.panel}

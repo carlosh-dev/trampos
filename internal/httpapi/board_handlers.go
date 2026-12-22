@@ -46,6 +46,16 @@ func (s *Server) GetBoard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	interviews, err := s.q.ListInterviewsByBoard(ctx, board.ID)
+	if err != nil {
+		internalError(w, r, err)
+		return
+	}
+	byApp := map[string][]store.Interview{}
+	for _, i := range interviews {
+		byApp[i.ApplicationID] = append(byApp[i.ApplicationID], i)
+	}
+
 	out := make([]columnResponse, len(cols))
 	index := map[string]int{}
 	for i, c := range cols {
@@ -54,7 +64,7 @@ func (s *Server) GetBoard(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, a := range apps {
 		i := index[a.ColumnID]
-		out[i].Applications = append(out[i].Applications, toApplication(a))
+		out[i].Applications = append(out[i].Applications, toApplication(a, byApp[a.ID]))
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"board": map[string]any{"id": board.ID, "name": board.Name, "columns": out},
@@ -203,7 +213,7 @@ func (s *Server) CreateApplication(w http.ResponseWriter, r *http.Request) {
 	}
 	created, err := s.q.CreateApplication(ctx, store.CreateApplicationParams{
 		ID: uuid.NewString(), ColumnID: col.ID, Position: app.Position, Company: app.Company, Role: app.Role,
-		JobUrl: app.JobUrl, InterviewUrl: app.InterviewUrl, NextInterviewAt: app.NextInterviewAt,
+		JobUrl:       app.JobUrl,
 		Requirements: app.Requirements, Notes: app.Notes, Source: app.Source, WorkModel: app.WorkModel,
 		Favorite: app.Favorite, AppliedAt: app.AppliedAt, ResumeID: app.ResumeID,
 	})
@@ -211,7 +221,7 @@ func (s *Server) CreateApplication(w http.ResponseWriter, r *http.Request) {
 		internalError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]any{"application": toApplication(created)})
+	writeJSON(w, http.StatusCreated, map[string]any{"application": toApplication(created, nil)})
 }
 
 // UpdateApplication edita campos e também move o card (columnId e position).
@@ -250,7 +260,7 @@ func (s *Server) UpdateApplication(w http.ResponseWriter, r *http.Request) {
 	}
 	updated, err := s.q.UpdateApplication(ctx, store.UpdateApplicationParams{
 		ID: app.ID, ColumnID: app.ColumnID, Position: app.Position, Company: app.Company, Role: app.Role,
-		JobUrl: app.JobUrl, InterviewUrl: app.InterviewUrl, NextInterviewAt: app.NextInterviewAt,
+		JobUrl:       app.JobUrl,
 		Requirements: app.Requirements, Notes: app.Notes, Source: app.Source, WorkModel: app.WorkModel,
 		Favorite: app.Favorite, AppliedAt: app.AppliedAt, ResumeID: app.ResumeID,
 	})
@@ -258,7 +268,12 @@ func (s *Server) UpdateApplication(w http.ResponseWriter, r *http.Request) {
 		internalError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"application": toApplication(updated)})
+	interviews, err := s.q.ListInterviewsByApplication(ctx, app.ID)
+	if err != nil {
+		internalError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"application": toApplication(updated, interviews)})
 }
 
 func (s *Server) DeleteApplication(w http.ResponseWriter, r *http.Request) {

@@ -7,16 +7,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SearchProvider } from "@/components/layout/search";
 import { buildAgenda, countdown } from "@/lib/agenda";
 import type { Application } from "@/lib/schemas";
-import { makeApplication, makeBoard } from "@/test/fixtures";
+import { makeApplication, makeBoard, makeInterview } from "@/test/fixtures";
 import { AgendaView } from "./agenda-view";
 
 // Terça-feira, 22 de dezembro, 12h em São Paulo.
 const now = Date.parse("2026-12-22T15:00:00Z");
-const at = (iso: string, patch: Partial<Application> = {}) => makeApplication({ nextInterviewAt: iso, ...patch });
+const at = (iso: string, patch: Partial<Application> = {}) => makeApplication({ interviews: [makeInterview(iso, { url: "https://meet.example/abc" })], ...patch });
 
 describe("buildAgenda", () => {
-  it("agrupa por dia no fuso local e separa as passadas", () => {
-    const { days, past } = buildAgenda(
+  it("agrupa por dia no fuso local e deixa as passadas de fora", () => {
+    const days = buildAgenda(
       makeBoard([
         at("2026-12-24T17:00:00Z", { company: "Quinta" }),
         at("2026-12-23T02:30:00Z", { company: "Hoje à noite" }), // 23h30 do dia 22 em São Paulo
@@ -28,12 +28,11 @@ describe("buildAgenda", () => {
       ]),
       now,
     );
-    expect(days.map((d) => [d.label, d.interviews.map((i) => i.app.company)])).toEqual([
+    expect(days.map((d) => [d.label, d.items.map((i) => i.app.company)])).toEqual([
       ["Hoje, terça-feira, 22 de dezembro", ["Começou", "Hoje à noite"]],
       ["Amanhã, quarta-feira, 23 de dezembro", ["Amanhã"]],
       ["Quinta-feira, 24 de dezembro", ["Quinta"]],
     ]);
-    expect(past.map((i) => i.app.company)).toEqual(["De manhã", "Antiga"]);
   });
 
   it("conta quanto falta", () => {
@@ -63,7 +62,7 @@ describe("tela da agenda", () => {
   it("mostra a entrevista com o link e abre os detalhes", async () => {
     const user = userEvent.setup();
     const soon = new Date(Date.now() + 45 * 60_000).toISOString();
-    renderAgenda([at(soon, { company: "Itaú", role: "Dev Go", interviewUrl: "https://meet.example/abc" })]);
+    renderAgenda([at(soon, { company: "Itaú", role: "Dev Go" })]);
     expect(await screen.findByText("1 entrevista marcada")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Entrar na entrevista: Itaú" }).getAttribute("href")).toBe("https://meet.example/abc");
     await user.click(screen.getByRole("button", { name: /Dev Go/ }));

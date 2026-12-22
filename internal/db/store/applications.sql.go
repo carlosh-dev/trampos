@@ -11,28 +11,26 @@ import (
 
 const createApplication = `-- name: CreateApplication :one
 INSERT INTO applications (
-    id, column_id, position, company, role, job_url, interview_url,
-    next_interview_at, requirements, notes, source, work_model, favorite, applied_at, resume_id
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-RETURNING id, column_id, position, company, role, job_url, interview_url, next_interview_at, requirements, notes, source, work_model, favorite, applied_at, resume_id, created_at, updated_at
+    id, column_id, position, company, role, job_url,
+    requirements, notes, source, work_model, favorite, applied_at, resume_id
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+RETURNING id, column_id, position, company, role, job_url, requirements, notes, source, work_model, favorite, applied_at, resume_id, created_at, updated_at
 `
 
 type CreateApplicationParams struct {
-	ID              string
-	ColumnID        string
-	Position        float64
-	Company         string
-	Role            string
-	JobUrl          *string
-	InterviewUrl    *string
-	NextInterviewAt *string
-	Requirements    string
-	Notes           string
-	Source          string
-	WorkModel       string
-	Favorite        bool
-	AppliedAt       *string
-	ResumeID        *string
+	ID           string
+	ColumnID     string
+	Position     float64
+	Company      string
+	Role         string
+	JobUrl       *string
+	Requirements string
+	Notes        string
+	Source       string
+	WorkModel    string
+	Favorite     bool
+	AppliedAt    *string
+	ResumeID     *string
 }
 
 func (q *Queries) CreateApplication(ctx context.Context, arg CreateApplicationParams) (Application, error) {
@@ -43,8 +41,6 @@ func (q *Queries) CreateApplication(ctx context.Context, arg CreateApplicationPa
 		arg.Company,
 		arg.Role,
 		arg.JobUrl,
-		arg.InterviewUrl,
-		arg.NextInterviewAt,
 		arg.Requirements,
 		arg.Notes,
 		arg.Source,
@@ -61,8 +57,6 @@ func (q *Queries) CreateApplication(ctx context.Context, arg CreateApplicationPa
 		&i.Company,
 		&i.Role,
 		&i.JobUrl,
-		&i.InterviewUrl,
-		&i.NextInterviewAt,
 		&i.Requirements,
 		&i.Notes,
 		&i.Source,
@@ -89,7 +83,7 @@ func (q *Queries) DeleteApplication(ctx context.Context, id string) (int64, erro
 }
 
 const getApplication = `-- name: GetApplication :one
-SELECT id, column_id, position, company, role, job_url, interview_url, next_interview_at, requirements, notes, source, work_model, favorite, applied_at, resume_id, created_at, updated_at FROM applications WHERE id = ?
+SELECT id, column_id, position, company, role, job_url, requirements, notes, source, work_model, favorite, applied_at, resume_id, created_at, updated_at FROM applications WHERE id = ?
 `
 
 func (q *Queries) GetApplication(ctx context.Context, id string) (Application, error) {
@@ -102,8 +96,6 @@ func (q *Queries) GetApplication(ctx context.Context, id string) (Application, e
 		&i.Company,
 		&i.Role,
 		&i.JobUrl,
-		&i.InterviewUrl,
-		&i.NextInterviewAt,
 		&i.Requirements,
 		&i.Notes,
 		&i.Source,
@@ -118,7 +110,7 @@ func (q *Queries) GetApplication(ctx context.Context, id string) (Application, e
 }
 
 const listApplicationsByBoard = `-- name: ListApplicationsByBoard :many
-SELECT a.id, a.column_id, a.position, a.company, a.role, a.job_url, a.interview_url, a.next_interview_at, a.requirements, a.notes, a.source, a.work_model, a.favorite, a.applied_at, a.resume_id, a.created_at, a.updated_at
+SELECT a.id, a.column_id, a.position, a.company, a.role, a.job_url, a.requirements, a.notes, a.source, a.work_model, a.favorite, a.applied_at, a.resume_id, a.created_at, a.updated_at
 FROM applications a
 JOIN board_columns c ON c.id = a.column_id
 WHERE c.board_id = ?
@@ -141,8 +133,6 @@ func (q *Queries) ListApplicationsByBoard(ctx context.Context, boardID string) (
 			&i.Company,
 			&i.Role,
 			&i.JobUrl,
-			&i.InterviewUrl,
-			&i.NextInterviewAt,
 			&i.Requirements,
 			&i.Notes,
 			&i.Source,
@@ -177,32 +167,39 @@ func (q *Queries) MaxApplicationPosition(ctx context.Context, columnID string) (
 	return column_1, err
 }
 
+const touchApplication = `-- name: TouchApplication :exec
+UPDATE applications SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?
+`
+
+func (q *Queries) TouchApplication(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, touchApplication, id)
+	return err
+}
+
 const updateApplication = `-- name: UpdateApplication :one
 UPDATE applications SET
     column_id = ?, position = ?, company = ?, role = ?, job_url = ?,
-    interview_url = ?, next_interview_at = ?, requirements = ?, notes = ?,
+    requirements = ?, notes = ?,
     source = ?, work_model = ?, favorite = ?, applied_at = ?, resume_id = ?,
     updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
 WHERE id = ?
-RETURNING id, column_id, position, company, role, job_url, interview_url, next_interview_at, requirements, notes, source, work_model, favorite, applied_at, resume_id, created_at, updated_at
+RETURNING id, column_id, position, company, role, job_url, requirements, notes, source, work_model, favorite, applied_at, resume_id, created_at, updated_at
 `
 
 type UpdateApplicationParams struct {
-	ColumnID        string
-	Position        float64
-	Company         string
-	Role            string
-	JobUrl          *string
-	InterviewUrl    *string
-	NextInterviewAt *string
-	Requirements    string
-	Notes           string
-	Source          string
-	WorkModel       string
-	Favorite        bool
-	AppliedAt       *string
-	ResumeID        *string
-	ID              string
+	ColumnID     string
+	Position     float64
+	Company      string
+	Role         string
+	JobUrl       *string
+	Requirements string
+	Notes        string
+	Source       string
+	WorkModel    string
+	Favorite     bool
+	AppliedAt    *string
+	ResumeID     *string
+	ID           string
 }
 
 func (q *Queries) UpdateApplication(ctx context.Context, arg UpdateApplicationParams) (Application, error) {
@@ -212,8 +209,6 @@ func (q *Queries) UpdateApplication(ctx context.Context, arg UpdateApplicationPa
 		arg.Company,
 		arg.Role,
 		arg.JobUrl,
-		arg.InterviewUrl,
-		arg.NextInterviewAt,
 		arg.Requirements,
 		arg.Notes,
 		arg.Source,
@@ -231,8 +226,6 @@ func (q *Queries) UpdateApplication(ctx context.Context, arg UpdateApplicationPa
 		&i.Company,
 		&i.Role,
 		&i.JobUrl,
-		&i.InterviewUrl,
-		&i.NextInterviewAt,
 		&i.Requirements,
 		&i.Notes,
 		&i.Source,
