@@ -1,0 +1,52 @@
+version: '3'
+
+tasks:
+  install:frontend:deps:
+    summary: Instala as dependências do front
+    run: once
+    dir: frontend
+    sources:
+      - package.json
+      - pnpm-lock.yaml
+    generates:
+      - node_modules
+    preconditions:
+      - sh: pnpm --version
+        msg: "pnpm não encontrado. Instale com: npm install -g pnpm"
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  build:frontend:
+    summary: Compila o front em frontend/dist, que o Go embute no executável
+    run: once
+    dir: frontend
+    sources:
+      - "**/*"
+      - exclude: node_modules/**/*
+      - exclude: dist/**/*
+    generates:
+      - dist/index.html
+    deps:
+      - task: install:frontend:deps
+    cmds:
+      - pnpm build
+
+  dev:frontend:
+    summary: Servidor de desenvolvimento do Vite
+    dir: frontend
+    deps:
+      - task: install:frontend:deps
+    cmds:
+      - pnpm dev --port {{.VITE_PORT}}
+
+  generate:icons:
+    summary: Gera os ícones de macOS e Windows a partir de build/appicon.png
+    run: once
+    dir: build
+    sources:
+      - "appicon.png"
+    generates:
+      - "darwin/icons.icns"
+      - "windows/icon.ico"
+    cmds:
+      - wails3 generate icons -input appicon.png -macfilename darwin/icons.icns -windowsfilename windows/icon.ico

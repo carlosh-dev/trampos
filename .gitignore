@@ -1,15 +1,16 @@
-# dependências e builds
+# builds e dependências
+bin/
+.task/
+.wails/
+*.syso
 node_modules/
-.next/
-out/
-
+frontend/dist/
 *.tsbuildinfo
-next-env.d.ts
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
 
-# ambiente
-.env
-.env*.local
-.vercel
+# dados de desenvolvimento
+.dados/
 
 # sistema
 .DS_Store
+.env*

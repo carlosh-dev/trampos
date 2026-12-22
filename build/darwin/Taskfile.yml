@@ -1,0 +1,66 @@
+version: '3'
+
+includes:
+  common: ../Taskfile.yml
+
+tasks:
+  build:
+    summary: Compila para macOS (precisa rodar num Mac)
+    deps:
+      - task: common:build:frontend
+      - task: common:generate:icons
+    cmds:
+      - go build {{.BUILD_FLAGS}} -o "{{.OUTPUT}}"
+    vars:
+      OUTPUT: '{{.OUTPUT | default (printf "%s/%s" .BIN_DIR .APP_NAME)}}'
+      BUILD_FLAGS: '{{if eq .DEV "true"}}-buildvcs=false{{else}}-tags production -trimpath -buildvcs=false -ldflags="-w -s"{{end}}'
+    env:
+      GOOS: darwin
+      CGO_ENABLED: 1
+      GOARCH: '{{.ARCH | default ARCH}}'
+      CGO_CFLAGS: "-mmacosx-version-min=12.0"
+      CGO_LDFLAGS: "-mmacosx-version-min=12.0"
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+
+  package:
+    summary: Gera bin/Trampos.app para a arquitetura deste Mac
+    deps:
+      - task: build
+    cmds:
+      - task: create:app:bundle
+
+  package:dmg:
+    summary: Gera um .dmg universal (Apple Silicon e Intel)
+    deps:
+      - task: build
+        vars: { ARCH: amd64, OUTPUT: "{{.BIN_DIR}}/{{.APP_NAME}}-amd64" }
+      - task: build
+        vars: { ARCH: arm64, OUTPUT: "{{.BIN_DIR}}/{{.APP_NAME}}-arm64" }
+    cmds:
+      - lipo -create -output "{{.BIN_DIR}}/{{.APP_NAME}}" "{{.BIN_DIR}}/{{.APP_NAME}}-amd64" "{{.BIN_DIR}}/{{.APP_NAME}}-arm64"
+      - rm "{{.BIN_DIR}}/{{.APP_NAME}}-amd64" "{{.BIN_DIR}}/{{.APP_NAME}}-arm64"
+      - task: create:app:bundle
+      - rm -rf "{{.BIN_DIR}}/dmg" "{{.BIN_DIR}}/{{.APP_NAME}}.dmg"
+      - mkdir -p "{{.BIN_DIR}}/dmg"
+      - cp -R "{{.BIN_DIR}}/{{.APP_NAME}}.app" "{{.BIN_DIR}}/dmg/"
+      - ln -s /Applications "{{.BIN_DIR}}/dmg/Applications"
+      - hdiutil create -volname "{{.APP_NAME}}" -srcfolder "{{.BIN_DIR}}/dmg" -ov -format UDZO "{{.BIN_DIR}}/{{.APP_NAME}}.dmg"
+      - rm -rf "{{.BIN_DIR}}/dmg"
+
+  create:app:bundle:
+    internal: true
+    vars:
+      APP: "{{.BIN_DIR}}/{{.APP_NAME}}.app"
+    cmds:
+      - rm -rf "{{.APP}}"
+      - mkdir -p "{{.APP}}/Contents/MacOS" "{{.APP}}/Contents/Resources"
+      - cp build/darwin/icons.icns "{{.APP}}/Contents/Resources"
+      - cp "{{.BIN_DIR}}/{{.APP_NAME}}" "{{.APP}}/Contents/MacOS"
+      - cp build/darwin/Info.plist "{{.APP}}/Contents"
+      # Assinatura local (ad hoc): basta para rodar, mas não evita o aviso do Gatekeeper em outros Macs.
+      - codesign --force --deep --sign - "{{.APP}}"
+
+  run:
+    cmds:
+      - task: create:app:bundle
+      - '"{{.BIN_DIR}}/{{.APP_NAME}}.app/Contents/MacOS/{{.APP_NAME}}"'

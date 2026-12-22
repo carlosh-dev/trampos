@@ -1,86 +1,70 @@
 # Trampos
 
-Hub no estilo Kanban para registrar e acompanhar candidaturas em vagas de emprego.
+App desktop para macOS e Windows que organiza candidaturas em vagas de emprego num quadro
+Kanban. Tudo fica no seu computador: não há servidor, conta nem login.
+
+## Onde ficam os dados
+
+| Sistema | Pasta |
+|---|---|
+| macOS | `~/Library/Application Support/Trampos` |
+| Windows | `%AppData%\Trampos` |
+
+O arquivo `trampos.db` (SQLite) guarda as candidaturas **e os currículos**. Para fazer backup,
+use **Configurações > Salvar backup**. Para restaurar ou mudar de computador, feche o app, renomeie
+o backup para `trampos.db` e coloque-o nessa pasta no lugar do atual. Desinstalar o app não apaga a pasta.
 
 ## Estrutura
 
-Um único app Next.js em `web/`, com a API escrita em Go usando as rotas `route.go`
-do Next.js (recurso **experimental**, ligado por `experimental.goRoutes` no `next.config.ts`).
-
 ```
-web/
-  src/app/                 páginas (React) e rotas da API (route.go)
-  src/app/api/v1/**/route.go   cada rota chama um handler de internal/httpapi
-  src/proxy.ts             redireciona para /entrar quem não tem sessão válida
-  internal/auth            senhas (bcrypt) e tokens JWT
-  internal/httpapi         lógica da API, testável com go test
-  internal/db              conexão, migrações (goose) e consultas tipadas (sqlc)
-  cmd/migrate              aplica as migrações
-docker-compose.yml         Postgres para desenvolvimento
+main.go, desktop.go      janela, menus e diálogos de arquivo (Wails 3)
+alerts.go                avisos do sistema: lembretes e entrevistas
+internal/httpapi         API em Go, chamada pela janela sem abrir porta de rede
+internal/db              SQLite: migrações (goose) e consultas tipadas (sqlc)
+frontend/                interface em React, compilada com Vite
+build/                   ícone, metadados e empacotamento por sistema
 ```
 
-## Rodando localmente
+O front faz `fetch("/api/v1/...")` normalmente. O Wails entrega essas requisições ao handler
+Go dentro do mesmo processo, então nada fica exposto na rede.
 
-Pré-requisitos: Node 22+, pnpm, **Go 1.26+** e Docker.
+## Desenvolvimento
+
+Pré-requisitos: **Go 1.26+**, Node 22+, pnpm e o Wails 3. No Mac, também as ferramentas de
+linha de comando do Xcode (`xcode-select --install`).
 
 ```bash
-# 1. Variáveis de ambiente (uma vez só)
-cp .env.example .env
-
-# 2. Banco Postgres local
-docker compose up -d
-
-# 3. Migrações
-cd web
-go run ./cmd/migrate up
-
-# 4. App em http://localhost:3000 (front e API juntos)
-pnpm install
-pnpm dev
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+wails3 task dev     # usa um banco separado, em .dados/, para não misturar com os seus dados
 ```
-
-As rotas Go e as migrações leem o `.env` da raiz sozinhas. Variáveis definidas no
-terminal têm prioridade sobre o arquivo. Para usar o Neon em vez do Docker, troque
-`DATABASE_URL` no `.env`.
-
-O Next.js compila as rotas Go com o `go` que estiver no `PATH` (ou em `TURBOPACK_GO`),
-sem baixar outra versão sozinho. Se aparecer `go.mod requires go >= 1.26.0`, atualize o Go.
-
-## Autenticação
-
-- `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`.
-- Senha com bcrypt. O JWT (HS256, 7 dias) vai num cookie `trampos_session` httpOnly e SameSite=Lax.
-- O `proxy.ts` confere o JWT para redirecionar; quem autoriza de verdade é cada rota Go.
-- `JWT_SECRET` precisa ter 32 caracteres ou mais e ser o mesmo para as rotas Go e o Next.js.
-
-## Testes
 
 ```bash
-cd web
-go test ./internal/...                     # testes unitários
-TEST_DATABASE_URL="postgres://trampos:trampos@localhost:5432/trampos_test?sslmode=disable" \
-  go test ./internal/...                   # inclui os de integração (crie o banco trampos_test antes)
-pnpm lint && pnpm exec tsc --noEmit
+wails3 task test                        # testes em Go e do front, tipos e lint
 ```
+
+## Gerar o app
+
+```bash
+wails3 package                          # no Mac: bin/Trampos.app
+wails3 task darwin:package:dmg          # no Mac: bin/Trampos.dmg (Apple Silicon e Intel)
+wails3 package GOOS=windows ARCH=amd64  # bin/Trampos-amd64-installer.exe (precisa do NSIS)
+```
+
+O instalador do Windows também pode ser gerado no Mac (`brew install makensis`). O workflow
+`App desktop` do GitHub Actions gera os dois a cada push na `main` ou pull request.
+
+Os apps ainda não têm assinatura paga da Apple nem da Microsoft, então quem baixar vê um aviso
+na primeira abertura:
+
+- **macOS:** Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim.
+- **Windows:** Mais informações > Executar assim mesmo.
 
 ## Banco de dados
 
-- Migrações SQL em `web/internal/db/migrations` (goose), embutidas no binário.
-- Consultas em `web/internal/db/queries`. Depois de alterar, gere o código Go com:
+As migrações em `internal/db/migrations` rodam sozinhas quando o app abre. Uma migração que já
+foi distribuída não deve ser editada: crie outra. Depois de mudar as consultas em
+`internal/db/queries`, gere o código:
 
 ```bash
-cd web
-go run github.com/sqlc-dev/sqlc/cmd/sqlc@latest generate
+go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate
 ```
-
-## Componentes de interface
-
-Os componentes em `web/src/components/ui` seguem o padrão do shadcn/ui (estilo new-york).
-Para adicionar outros: `cd web && npx shadcn@latest add <componente>`.
-As cores do tema escuro ficam em `web/src/app/globals.css`.
-
-## Deploy
-
-Com `next build` e `next start`, as rotas Go são compiladas num executável e servidas
-junto com o app. Em plataformas com adapter (como a Vercel), é preciso que o adapter
-suporte `runtime: 'go'`. Como o recurso é experimental, confirme esse suporte antes do deploy.
