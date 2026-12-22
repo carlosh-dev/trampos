@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 
 import { FormError, FormField } from "@/components/form/form-field";

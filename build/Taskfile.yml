@@ -17,23 +17,22 @@ tasks:
       - pnpm install --frozen-lockfile
 
   build:frontend:
-    summary: Exporta o front estático em frontend/out, que o Go embute no executável
+    summary: Compila o front em frontend/dist, que o Go embute no executável
     run: once
     dir: frontend
     sources:
       - "**/*"
       - exclude: node_modules/**/*
-      - exclude: .next/**/*
-      - exclude: out/**/*
+      - exclude: dist/**/*
     generates:
-      - out/index.html
+      - dist/index.html
     deps:
       - task: install:frontend:deps
     cmds:
       - pnpm build
 
   dev:frontend:
-    summary: Servidor de desenvolvimento do Next.js
+    summary: Servidor de desenvolvimento do Vite
     dir: frontend
     deps:
       - task: install:frontend:deps

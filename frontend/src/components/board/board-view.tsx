@@ -1,5 +1,3 @@
-"use client";
-
 import { Columns3, List, Plus, Star } from "lucide-react";
 import { useMemo, useState } from "react";
 

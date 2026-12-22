@@ -1,5 +1,3 @@
-"use client";
-
 import { CalendarClock, ExternalLink, Pencil, Star, Trash2, Video, X } from "lucide-react";
 import { useState } from "react";
 

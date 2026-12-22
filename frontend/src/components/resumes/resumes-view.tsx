@@ -1,5 +1,3 @@
-"use client";
-
 import { Download, FileText, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 

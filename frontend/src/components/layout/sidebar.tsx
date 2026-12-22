@@ -1,8 +1,4 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { Link, useLocation } from "react-router";
 import {
   BarChart3,
   Bell,
@@ -53,13 +49,11 @@ const groups: { title: string; items: NavItem[] }[] = [
   { title: "App", items: [{ label: "Configurações", href: "/configuracoes", soon: true, icon: Settings }] },
 ];
 
-const noSubscribe = () => () => {};
-const shortcutLabel = () => (/Mac/.test(navigator.userAgent) ? "⌘K" : "Ctrl K");
+const shortcut = /Mac/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
 
 export function Sidebar() {
-  const pathname = usePathname();
+  const { pathname } = useLocation();
   const { query, setQuery, inputRef } = useSearch();
-  const shortcut = useSyncExternalStore(noSubscribe, shortcutLabel, () => "⌘K");
 
   return (
     <nav
@@ -113,7 +107,7 @@ export function Sidebar() {
             return (
               <Link
                 key={item.href}
-                href={item.href}
+                to={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-8 items-center gap-2.5 rounded-[7px] px-2 text-[13.5px] text-sidebar-foreground transition-colors hover:bg-[#1c1c1f]",

@@ -1,5 +1,5 @@
 // Trampos é um app desktop (macOS e Windows) para acompanhar candidaturas.
-// A interface é o front React exportado em frontend/out, a API é um handler Go
+// A interface é o front React exportado em frontend/dist, a API é um handler Go
 // no mesmo processo e os dados ficam num banco SQLite do próprio usuário.
 package main
 
@@ -21,7 +21,7 @@ import (
 	"github.com/carlosh-dev/trampos/internal/httpapi"
 )
 
-//go:embed all:frontend/out
+//go:embed all:frontend/dist
 var assets embed.FS
 
 func main() {

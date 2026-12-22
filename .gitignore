@@ -4,10 +4,8 @@ bin/
 .wails/
 *.syso
 node_modules/
-.next/
-frontend/out/
+frontend/dist/
 *.tsbuildinfo
-next-env.d.ts
 build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
 
 # dados de desenvolvimento

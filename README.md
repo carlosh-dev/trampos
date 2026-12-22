@@ -19,7 +19,7 @@ ou mudar de computador, feche o app e copie esse arquivo. Desinstalar o app não
 main.go, desktop.go      janela, menus e diálogos de arquivo (Wails 3)
 internal/httpapi         API em Go, chamada pela janela sem abrir porta de rede
 internal/db              SQLite: migrações (goose) e consultas tipadas (sqlc)
-frontend/                interface em Next.js, exportada como arquivos estáticos
+frontend/                interface em React, compilada com Vite
 build/                   ícone, metadados e empacotamento por sistema
 ```
 
@@ -37,7 +37,7 @@ wails3 task dev     # usa um banco separado, em .dados/, para não misturar com 
 ```
 
 ```bash
-wails3 task test                        # testes em Go, tipos e lint
+wails3 task test                        # testes em Go e do front, tipos e lint
 ```
 
 ## Gerar o app

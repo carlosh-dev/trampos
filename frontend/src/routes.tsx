@@ -1,0 +1,59 @@
+import { Navigate, Outlet, type RouteObject } from "react-router";
+
+import { BoardView } from "@/components/board/board-view";
+import { ErrorPage } from "@/components/layout/error-page";
+import { SearchProvider } from "@/components/layout/search";
+import { Sidebar } from "@/components/layout/sidebar";
+import { Topbar } from "@/components/layout/topbar";
+import { ResumesView } from "@/components/resumes/resumes-view";
+
+export const routes: RouteObject[] = [
+  {
+    element: (
+      <SearchProvider>
+        <div className="flex min-h-svh">
+          <Sidebar />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Outlet />
+          </div>
+        </div>
+      </SearchProvider>
+    ),
+    children: [
+      {
+        // Um erro numa página não derruba o menu lateral.
+        errorElement: <ErrorPage />,
+        children: [
+          {
+            path: "/quadro",
+            element: (
+              <>
+                <Topbar trail={["Candidaturas", "Quadro"]} />
+                <BoardView key="quadro" />
+              </>
+            ),
+          },
+          {
+            path: "/candidaturas",
+            element: (
+              <>
+                <Topbar trail={["Candidaturas", "Todas"]} />
+                <BoardView key="lista" initialView="lista" />
+              </>
+            ),
+          },
+          {
+            path: "/curriculos",
+            element: (
+              <>
+                <Topbar trail={["Candidaturas", "Currículos"]} />
+                <ResumesView />
+              </>
+            ),
+          },
+          { path: "*", element: <Navigate to="/quadro" replace /> },
+        ],
+      },
+    ],
+  },
+];

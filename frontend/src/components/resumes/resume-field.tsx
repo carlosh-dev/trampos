@@ -1,5 +1,3 @@
-"use client";
-
 import { FileText, Paperclip } from "lucide-react";
 
 import { FormError } from "@/components/form/form-field";
