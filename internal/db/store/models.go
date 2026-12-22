@@ -68,3 +68,8 @@ type ResumeFile struct {
 	ResumeID string
 	Content  []byte
 }
+
+type Setting struct {
+	ID            int64
+	InterviewLead int64
+}

@@ -7,10 +7,9 @@ import (
 	"net/http"
 	"slices"
 	"time"
-)
 
-// interviewLead é a antecedência do aviso de cada entrevista.
-const interviewLead = time.Hour
+	"github.com/carlosh-dev/trampos/internal/db/store"
+)
 
 // Alert é um aviso do sistema com hora marcada.
 type Alert struct {
@@ -24,9 +23,17 @@ func (s *Server) alerts(ctx context.Context, now time.Time) ([]Alert, error) {
 	if err != nil {
 		return nil, err
 	}
-	interviews, err := s.q.ListUpcomingInterviews(ctx, now.Add(interviewLead).UTC().Format(time.RFC3339))
+	minutes, err := s.q.GetInterviewLead(ctx)
 	if err != nil {
 		return nil, err
+	}
+	lead := time.Duration(minutes) * time.Minute
+	var interviews []store.ListUpcomingInterviewsRow
+	if lead > 0 {
+		interviews, err = s.q.ListUpcomingInterviews(ctx, now.Add(lead).UTC().Format(time.RFC3339))
+		if err != nil {
+			return nil, err
+		}
 	}
 	out := []Alert{}
 	for _, r := range reminders {
@@ -45,7 +52,7 @@ func (s *Server) alerts(ctx context.Context, now time.Time) ([]Alert, error) {
 		if err != nil {
 			return nil, err
 		}
-		a := Alert{ID: "entrevista-" + i.ID, Title: "Entrevista em 1 hora: " + i.Company, Body: i.Role, At: at.Add(-interviewLead)}
+		a := Alert{ID: "entrevista-" + i.ID, Title: "Entrevista em " + leadLabels[minutes] + ": " + i.Company, Body: i.Role, At: at.Add(-lead)}
 		if i.Title != "" {
 			a.Body = i.Title + ", " + i.Role
 		}

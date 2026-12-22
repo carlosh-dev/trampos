@@ -14,6 +14,7 @@ import (
 // fakeDesktop responde no lugar das janelas do sistema e anota o que foi aberto.
 type fakeDesktop struct {
 	pick, save  string
+	dataDir     string
 	openedFiles []string
 	openedURLs  []string
 	alerts      []Alert
@@ -29,13 +30,14 @@ func (f *fakeDesktop) AlertsBlocked() bool         { return false }
 
 func newTestApp(t *testing.T) (http.Handler, *fakeDesktop) {
 	t.Helper()
-	conn, err := db.Open(context.Background(), filepath.Join(t.TempDir(), "trampos.db"))
+	dir := t.TempDir()
+	conn, err := db.Open(context.Background(), filepath.Join(dir, "trampos.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { conn.Close() })
-	d := &fakeDesktop{}
-	return Routes(NewServer(conn, d, filepath.Join(t.TempDir(), "abertos"))), d
+	d := &fakeDesktop{dataDir: dir}
+	return Routes(NewServer(conn, d, dir, filepath.Join(dir, "abertos"))), d
 }
 
 func newTestServer(t *testing.T) http.Handler {

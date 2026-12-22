@@ -77,11 +77,14 @@ func run() error {
 		return fail(app, fmt.Errorf("abrir o banco em %s: %w", dir, err))
 	}
 	defer conn.Close()
+	// No Mac o processo termina sem voltar de app.Run, então o defer não roda.
+	// Fechar o banco junta tudo em trampos.db, que assim pode ser copiado.
+	app.OnShutdown(func() { _ = conn.Close() })
 
 	// Cópias abertas para leitura na sessão anterior.
 	tempDir := filepath.Join(dir, "abertos")
 	_ = os.RemoveAll(tempDir)
-	server := httpapi.NewServer(conn, desk, tempDir)
+	server := httpapi.NewServer(conn, desk, dir, tempDir)
 	api = httpapi.Routes(server)
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		server.SyncAlerts(context.Background())

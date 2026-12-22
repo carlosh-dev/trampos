@@ -20,6 +20,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (path: string) => {
     if (path.endsWith("/resumes")) return Response.json({ resumes: [] });
     if (path.endsWith("/reminders")) return Response.json({ reminders: [], alertsBlocked: false });
+    if (path.endsWith("/settings")) return Response.json({ settings: { interviewLead: 60, dataDir: "/dados/Trampos" } });
     return Response.json({ board: makeBoard([makeApplication()]) });
   });
 });
@@ -45,4 +46,7 @@ it("abre no quadro e navega pelo menu", async () => {
 
   await user.click(screen.getByRole("link", { name: "Métricas" }));
   expect(await screen.findByRole("region", { name: "Por origem" })).toBeTruthy();
+
+  await user.click(screen.getByRole("link", { name: "Configurações" }));
+  expect(await screen.findByText("/dados/Trampos")).toBeTruthy();
 });

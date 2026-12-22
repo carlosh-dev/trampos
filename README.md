@@ -10,14 +10,15 @@ Kanban. Tudo fica no seu computador: não há servidor, conta nem login.
 | macOS | `~/Library/Application Support/Trampos` |
 | Windows | `%AppData%\Trampos` |
 
-O arquivo `trampos.db` (SQLite) guarda as candidaturas **e os currículos**. Para fazer backup
-ou mudar de computador, feche o app e copie esse arquivo. Desinstalar o app não apaga a pasta.
+O arquivo `trampos.db` (SQLite) guarda as candidaturas **e os currículos**. Para fazer backup,
+use **Configurações > Salvar backup**. Para restaurar ou mudar de computador, feche o app, renomeie
+o backup para `trampos.db` e coloque-o nessa pasta no lugar do atual. Desinstalar o app não apaga a pasta.
 
 ## Estrutura
 
 ```
 main.go, desktop.go      janela, menus e diálogos de arquivo (Wails 3)
-alerts.go                avisos do sistema: lembretes e 1 hora antes das entrevistas
+alerts.go                avisos do sistema: lembretes e entrevistas
 internal/httpapi         API em Go, chamada pela janela sem abrir porta de rede
 internal/db              SQLite: migrações (goose) e consultas tipadas (sqlc)
 frontend/                interface em React, compilada com Vite

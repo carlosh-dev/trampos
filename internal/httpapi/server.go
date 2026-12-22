@@ -16,7 +16,7 @@ type Desktop interface {
 	PickResume() (string, error)
 	// PickSavePath abre a janela de salvar. Caminho vazio: a pessoa cancelou.
 	PickSavePath(fileName string) (string, error)
-	// OpenFile abre o arquivo no programa padrão.
+	// OpenFile abre o arquivo no programa padrão, ou a pasta no gerenciador de arquivos.
 	OpenFile(path string) error
 	// OpenURL abre o link no navegador padrão.
 	OpenURL(url string) error
@@ -30,11 +30,12 @@ type Server struct {
 	db      *sql.DB
 	q       *store.Queries
 	desktop Desktop
+	dataDir string // pasta com o trampos.db
 	tempDir string // cópias de currículos abertas para leitura
 }
 
-func NewServer(db *sql.DB, desktop Desktop, tempDir string) *Server {
-	return &Server{db: db, q: store.New(db), desktop: desktop, tempDir: tempDir}
+func NewServer(db *sql.DB, desktop Desktop, dataDir, tempDir string) *Server {
+	return &Server{db: db, q: store.New(db), desktop: desktop, dataDir: dataDir, tempDir: tempDir}
 }
 
 // Routes monta todas as rotas da API.
@@ -60,6 +61,10 @@ func Routes(s *Server) http.Handler {
 	mux.HandleFunc("DELETE /api/v1/resumes/{id}", s.DeleteResume)
 	mux.HandleFunc("POST /api/v1/resumes/{id}/open", s.OpenResume)
 	mux.HandleFunc("POST /api/v1/resumes/{id}/save", s.SaveResume)
+	mux.HandleFunc("GET /api/v1/settings", s.GetSettings)
+	mux.HandleFunc("PATCH /api/v1/settings", s.UpdateSettings)
+	mux.HandleFunc("POST /api/v1/data-dir/open", s.OpenDataDir)
+	mux.HandleFunc("POST /api/v1/backup", s.SaveBackup)
 	mux.HandleFunc("POST /api/v1/links/open", s.OpenLink)
 	return s.syncAfterChanges(mux)
 }

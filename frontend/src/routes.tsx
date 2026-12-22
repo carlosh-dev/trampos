@@ -7,6 +7,7 @@ import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { ErrorPage } from "@/components/layout/error-page";
 import { SearchProvider } from "@/components/layout/search";
 import { Sidebar } from "@/components/layout/sidebar";
+import { SettingsView } from "@/components/settings/settings-view";
 import { Topbar } from "@/components/layout/topbar";
 import { InterviewsView } from "@/components/interviews/interviews-view";
 import { MetricsView } from "@/components/metrics/metrics-view";
@@ -108,6 +109,15 @@ export const routes: RouteObject[] = [
               <>
                 <Topbar trail={["Acompanhamento", "Métricas"]} />
                 <MetricsView />
+              </>
+            ),
+          },
+          {
+            path: "/configuracoes",
+            element: (
+              <>
+                <Topbar trail={["App", "Configurações"]} />
+                <SettingsView />
               </>
             ),
           },

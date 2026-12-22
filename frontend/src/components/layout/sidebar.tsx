@@ -20,8 +20,7 @@ import { useNow } from "@/lib/agenda";
 import { isOverdue, useReminders } from "@/lib/reminders";
 import { cn } from "@/lib/utils";
 
-/** `soon`: página ainda não construída, aparece desativada. */
-type NavItem = { label: string; href: string; icon: LucideIcon; soon?: boolean };
+type NavItem = { label: string; href: string; icon: LucideIcon };
 
 const groups: { title: string; items: NavItem[] }[] = [
   {
@@ -48,7 +47,7 @@ const groups: { title: string; items: NavItem[] }[] = [
       { label: "Métricas", href: "/metricas", icon: BarChart3 },
     ],
   },
-  { title: "App", items: [{ label: "Configurações", href: "/configuracoes", soon: true, icon: Settings }] },
+  { title: "App", items: [{ label: "Configurações", href: "/configuracoes", icon: Settings }] },
 ];
 
 const shortcut = /Mac/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
@@ -95,20 +94,6 @@ export function Sidebar() {
           <div className="px-2 py-1 text-[11px] font-medium text-muted-foreground">{group.title}</div>
           {group.items.map((item) => {
             const active = pathname.startsWith(item.href);
-            if (item.soon) {
-              return (
-                <span
-                  key={item.href}
-                  aria-disabled
-                  title="Em breve"
-                  className="flex h-8 cursor-default items-center gap-2.5 rounded-[7px] px-2 text-[13.5px] text-[#55555c]"
-                >
-                  <item.icon className="size-4" strokeWidth={1.8} />
-                  <span className="flex-1">{item.label}</span>
-                  <span className="text-[10.5px]">em breve</span>
-                </span>
-              );
-            }
             return (
               <Link
                 key={item.href}
@@ -131,7 +116,6 @@ export function Sidebar() {
           })}
         </div>
       ))}
-
     </nav>
   );
 }

@@ -11,6 +11,7 @@ import { useBoard } from "@/lib/board";
 import { fullWhen } from "@/lib/format";
 import { groupReminders, isOverdue, useReminders, useUpdateReminder } from "@/lib/reminders";
 import type { Reminder } from "@/lib/schemas";
+import { leadOptions, useSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { ReminderDialog, type ReminderTarget } from "./reminder-dialog";
 
@@ -21,6 +22,8 @@ export function RemindersView() {
   const { data, isPending, error, refetch } = useReminders();
   const { data: board } = useBoard();
   const update = useUpdateReminder();
+  const { data: settings } = useSettings();
+  const lead = leadOptions.find((o) => o.minutes > 0 && o.minutes === (settings?.interviewLead ?? 60));
   const now = useNow();
   const details = useDetails(board);
   const [target, setTarget] = useState<ReminderTarget | null>(null);
@@ -58,7 +61,7 @@ export function RemindersView() {
         <div className="min-w-[280px] flex-1">
           <h1 className="text-2xl font-semibold tracking-tight">Lembretes</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
-            O Trampos também avisa 1 hora antes de cada entrevista.
+            {lead ? `O Trampos também avisa ${lead.label.toLowerCase()} de cada entrevista.` : "O aviso de entrevistas está desligado nas Configurações."}
             {isWindows && " No Windows, ele precisa estar aberto para avisar."}
           </p>
         </div>
