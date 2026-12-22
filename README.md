@@ -17,6 +17,7 @@ ou mudar de computador, feche o app e copie esse arquivo. Desinstalar o app não
 
 ```
 main.go, desktop.go      janela, menus e diálogos de arquivo (Wails 3)
+alerts.go                avisos do sistema: lembretes e 1 hora antes das entrevistas
 internal/httpapi         API em Go, chamada pela janela sem abrir porta de rede
 internal/db              SQLite: migrações (goose) e consultas tipadas (sqlc)
 frontend/                interface em React, compilada com Vite

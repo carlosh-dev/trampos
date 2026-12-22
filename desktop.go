@@ -13,6 +13,7 @@ import (
 type desktop struct {
 	app    *application.App
 	window *application.WebviewWindow
+	alerts *alerts
 }
 
 func (d *desktop) PickResume() (string, error) {
@@ -44,3 +45,7 @@ func picked(path string, err error) (string, error) {
 func (d *desktop) OpenFile(path string) error { return openFile(path) }
 
 func (d *desktop) OpenURL(url string) error { return d.app.Browser.OpenURL(url) }
+
+func (d *desktop) ScheduleAlerts(list []httpapi.Alert) { d.alerts.set(list) }
+
+func (d *desktop) AlertsBlocked() bool { return d.alerts.isBlocked() }

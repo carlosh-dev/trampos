@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 
 import { useSearch } from "./search";
+import { useNow } from "@/lib/agenda";
+import { isOverdue, useReminders } from "@/lib/reminders";
 import { cn } from "@/lib/utils";
 
 /** `soon`: página ainda não construída, aparece desativada. */
@@ -42,7 +44,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     title: "Acompanhamento",
     items: [
       { label: "Entrevistas", href: "/entrevistas", icon: Mic },
-      { label: "Lembretes", href: "/lembretes", soon: true, icon: Bell },
+      { label: "Lembretes", href: "/lembretes", icon: Bell },
       { label: "Métricas", href: "/metricas", soon: true, icon: BarChart3 },
     ],
   },
@@ -54,6 +56,9 @@ const shortcut = /Mac/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
 export function Sidebar() {
   const { pathname } = useLocation();
   const { query, setQuery, inputRef } = useSearch();
+  const { data } = useReminders();
+  const now = useNow();
+  const overdue = data?.reminders.filter((r) => isOverdue(r, now)).length ?? 0;
 
   return (
     <nav
@@ -116,6 +121,11 @@ export function Sidebar() {
               >
                 <item.icon className="size-4" strokeWidth={1.8} />
                 <span className="flex-1">{item.label}</span>
+                {item.href === "/lembretes" && overdue > 0 && (
+                  <span aria-label={`${overdue} ${overdue === 1 ? "atrasado" : "atrasados"}`} className="text-[11.5px] font-medium text-warning tabular-nums">
+                    {overdue}
+                  </span>
+                )}
               </Link>
             );
           })}

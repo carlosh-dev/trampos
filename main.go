@@ -33,8 +33,14 @@ func main() {
 
 func run() error {
 	var window *application.WebviewWindow
-	desk := &desktop{}
+	desk := &desktop{alerts: newAlerts()}
 	var api http.Handler
+	showWindow := func() {
+		if window != nil {
+			window.Restore()
+			window.Focus()
+		}
+	}
 
 	// A instância única é conferida aqui, antes de abrir o banco: uma segunda
 	// cópia do app só traz a janela existente para a frente e termina.
@@ -55,13 +61,8 @@ func run() error {
 			},
 		},
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "dev.carlosh.trampos",
-			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
-				if window != nil {
-					window.Restore()
-					window.Focus()
-				}
-			},
+			UniqueID:               "dev.carlosh.trampos",
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) { showWindow() },
 		},
 		Mac: application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 	})
@@ -80,7 +81,12 @@ func run() error {
 	// Cópias abertas para leitura na sessão anterior.
 	tempDir := filepath.Join(dir, "abertos")
 	_ = os.RemoveAll(tempDir)
-	api = httpapi.Routes(httpapi.NewServer(conn, desk, tempDir))
+	server := httpapi.NewServer(conn, desk, tempDir)
+	api = httpapi.Routes(server)
+	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		server.SyncAlerts(context.Background())
+		desk.alerts.start(showWindow)
+	})
 
 	if runtime.GOOS == "darwin" {
 		// No Mac, copiar e colar só funcionam com o menu Editar. No Windows não há barra de menu.

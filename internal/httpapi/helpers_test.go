@@ -16,12 +16,16 @@ type fakeDesktop struct {
 	pick, save  string
 	openedFiles []string
 	openedURLs  []string
+	alerts      []Alert
 }
 
 func (f *fakeDesktop) PickResume() (string, error)         { return f.pick, nil }
 func (f *fakeDesktop) PickSavePath(string) (string, error) { return f.save, nil }
 func (f *fakeDesktop) OpenFile(p string) error             { f.openedFiles = append(f.openedFiles, p); return nil }
 func (f *fakeDesktop) OpenURL(u string) error              { f.openedURLs = append(f.openedURLs, u); return nil }
+
+func (f *fakeDesktop) ScheduleAlerts(list []Alert) { f.alerts = list }
+func (f *fakeDesktop) AlertsBlocked() bool         { return false }
 
 func newTestApp(t *testing.T) (http.Handler, *fakeDesktop) {
 	t.Helper()

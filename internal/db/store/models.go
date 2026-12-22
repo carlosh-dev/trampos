@@ -47,6 +47,15 @@ type Interview struct {
 	CreatedAt     string
 }
 
+type Reminder struct {
+	ID            string
+	ApplicationID *string
+	Text          string
+	At            string
+	DoneAt        *string
+	CreatedAt     string
+}
+
 type Resume struct {
 	ID        string
 	Name      string

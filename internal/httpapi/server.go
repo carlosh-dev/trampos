@@ -20,6 +20,10 @@ type Desktop interface {
 	OpenFile(path string) error
 	// OpenURL abre o link no navegador padrão.
 	OpenURL(url string) error
+	// ScheduleAlerts troca os avisos agendados no sistema por esta lista.
+	ScheduleAlerts(list []Alert)
+	// AlertsBlocked diz se o sistema não deixa o app avisar.
+	AlertsBlocked() bool
 }
 
 type Server struct {
@@ -46,6 +50,10 @@ func Routes(s *Server) http.Handler {
 	mux.HandleFunc("POST /api/v1/applications/{id}/interviews", s.CreateInterview)
 	mux.HandleFunc("PATCH /api/v1/interviews/{id}", s.UpdateInterview)
 	mux.HandleFunc("DELETE /api/v1/interviews/{id}", s.DeleteInterview)
+	mux.HandleFunc("GET /api/v1/reminders", s.ListReminders)
+	mux.HandleFunc("POST /api/v1/reminders", s.CreateReminder)
+	mux.HandleFunc("PATCH /api/v1/reminders/{id}", s.UpdateReminder)
+	mux.HandleFunc("DELETE /api/v1/reminders/{id}", s.DeleteReminder)
 	mux.HandleFunc("GET /api/v1/resumes", s.ListResumes)
 	mux.HandleFunc("POST /api/v1/resumes", s.AddResume)
 	mux.HandleFunc("PATCH /api/v1/resumes/{id}", s.RenameResume)
@@ -53,5 +61,5 @@ func Routes(s *Server) http.Handler {
 	mux.HandleFunc("POST /api/v1/resumes/{id}/open", s.OpenResume)
 	mux.HandleFunc("POST /api/v1/resumes/{id}/save", s.SaveResume)
 	mux.HandleFunc("POST /api/v1/links/open", s.OpenLink)
-	return mux
+	return s.syncAfterChanges(mux)
 }

@@ -73,14 +73,31 @@ export const resumeFormSchema = z.object({
   name: z.string().trim().min(1, "Dê um nome para o currículo.").max(120, "Use no máximo 120 caracteres."),
 });
 
+// ---- Lembretes ----
+
+export const reminderSchema = z.object({
+  id: z.uuid(),
+  applicationId: z.uuid().nullable(),
+  text: z.string(),
+  at: z.string(),
+  doneAt: z.string().nullable(),
+});
+export type Reminder = z.infer<typeof reminderSchema>;
+
 // ---- Formulários ----
-// Mesmas regras de internal/httpapi (board_types.go e interview_handlers.go).
+// Mesmas regras de internal/httpapi (board_types.go, interview_handlers.go e reminder_handlers.go).
 
 const optionalUrl = z
   .string()
   .trim()
   .max(2048)
   .refine((v) => v === "" || /^https?:\/\/[^\s/]+/i.test(v), "Use um link completo, começando com https://.");
+
+/** Entra como <input type="datetime-local">, no fuso do computador, e sai em UTC. */
+const requiredDateTime = z
+  .string()
+  .refine((v) => !Number.isNaN(new Date(v).getTime()), "Informe a data e a hora.")
+  .transform((v) => new Date(v).toISOString());
 
 export const applicationFormSchema = z.object({
   company: z.string().trim().min(1, "Informe a empresa.").max(120, "Texto longo demais."),
@@ -102,15 +119,19 @@ export const applicationFormSchema = z.object({
 
 export const interviewFormSchema = z.object({
   title: z.string().trim().max(120, "Texto longo demais."),
-  /** Entra como <input type="datetime-local">, no fuso do computador, e sai em UTC. */
-  at: z
-    .string()
-    .refine((v) => !Number.isNaN(new Date(v).getTime()), "Informe a data e a hora.")
-    .transform((v) => new Date(v).toISOString()),
+  at: requiredDateTime,
   url: optionalUrl,
   notes: z.string().trim().max(5000, "Texto longo demais."),
 });
 export type InterviewFormValues = z.output<typeof interviewFormSchema>;
+
+export const reminderFormSchema = z.object({
+  text: z.string().trim().min(1, "Escreva o que lembrar.").max(200, "Texto longo demais."),
+  at: requiredDateTime,
+  /** Vazio: nenhuma candidatura. */
+  applicationId: z.union([z.literal(""), z.uuid()]),
+});
+export type ReminderFormValues = z.output<typeof reminderFormSchema>;
 
 export const columnFormSchema = z.object({
   name: z.string().trim().min(1, "Dê um nome para a coluna.").max(60, "Use no máximo 60 caracteres."),

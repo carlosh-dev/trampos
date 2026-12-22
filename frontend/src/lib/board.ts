@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { api } from "@/lib/api";
+import { remindersKey } from "@/lib/reminders";
 import { resumesKey } from "@/lib/resumes";
 import {
   applicationSchema,
@@ -61,6 +62,8 @@ function useBoardMutation<TVars, TResult>(
     onSettled: () => {
       // A lista de currículos mostra quantas candidaturas usam cada um.
       void qc.invalidateQueries({ queryKey: resumesKey });
+      // Excluir uma candidatura leva os lembretes dela.
+      void qc.invalidateQueries({ queryKey: remindersKey });
       return qc.invalidateQueries({ queryKey: boardKey });
     },
   });

@@ -8,6 +8,7 @@ import { SearchProvider } from "@/components/layout/search";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { InterviewsView } from "@/components/interviews/interviews-view";
+import { RemindersView } from "@/components/reminders/reminders-view";
 import { ResumesView } from "@/components/resumes/resumes-view";
 
 export const routes: RouteObject[] = [
@@ -78,6 +79,15 @@ export const routes: RouteObject[] = [
               <>
                 <Topbar trail={["Acompanhamento", "Entrevistas"]} />
                 <InterviewsView />
+              </>
+            ),
+          },
+          {
+            path: "/lembretes",
+            element: (
+              <>
+                <Topbar trail={["Acompanhamento", "Lembretes"]} />
+                <RemindersView />
               </>
             ),
           },

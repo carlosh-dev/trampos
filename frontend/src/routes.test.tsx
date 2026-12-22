@@ -17,9 +17,11 @@ function open(path: string) {
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
-  vi.stubGlobal("fetch", async (path: string) =>
-    Response.json(path.endsWith("/resumes") ? { resumes: [] } : { board: makeBoard([makeApplication()]) }),
-  );
+  vi.stubGlobal("fetch", async (path: string) => {
+    if (path.endsWith("/resumes")) return Response.json({ resumes: [] });
+    if (path.endsWith("/reminders")) return Response.json({ reminders: [], alertsBlocked: false });
+    return Response.json({ board: makeBoard([makeApplication()]) });
+  });
 });
 afterEach(cleanup);
 

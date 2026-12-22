@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { FormError, FormField } from "@/components/form/form-field";
+import { selectClass } from "@/components/form/select-class";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -11,10 +12,6 @@ import { useResumes } from "@/lib/resumes";
 import { applicationFormSchema, WORK_MODELS, type Application, type Column } from "@/lib/schemas";
 
 type Errors = Record<string, string | undefined>;
-
-const selectClass =
-  // appearance-none: sem isso o WebKit do Mac desenha o próprio botão cinza. A seta vem de .select-arrow.
-  "select-arrow h-[38px] w-full appearance-none rounded-md border border-input bg-background pr-8 pl-2.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30";
 
 /** Criar (sem `app`) ou editar uma candidatura. */
 export function ApplicationDialog({
