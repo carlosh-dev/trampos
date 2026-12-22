@@ -1,0 +1,75 @@
+name: App desktop
+
+# Testa em macOS e Windows e gera os instaladores, que ficam em "Artifacts" na página da execução.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  WAILS_VERSION: v3.1.0
+
+jobs:
+  testes:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test ./internal/...
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
+      - run: wails3 task darwin:package:dmg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Trampos-macOS
+          path: bin/Trampos.dmg
+          if-no-files-found: error
+
+  # O app para Windows não usa CGO, então compila no Linux, onde o NSIS vem do apt.
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # O comando wails3 precisa do GTK e do WebKit para compilar no Linux.
+      - run: sudo apt-get update && sudo apt-get install -y nsis libgtk-4-dev libwebkitgtk-6.0-dev
+      - run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
+      - run: pnpm --dir frontend install --frozen-lockfile
+      - run: pnpm --dir frontend lint
+      - run: wails3 package GOOS=windows ARCH=amd64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Trampos-Windows
+          path: bin/Trampos-amd64-installer.exe
+          if-no-files-found: error

@@ -1,0 +1,44 @@
+version: '3'
+
+vars:
+  APP_NAME: "Trampos"
+  BIN_DIR: "bin"
+  VITE_PORT: '{{.WAILS_VITE_PORT | default 9245}}'
+  # Sistema de destino. O padrão é o desta máquina; troque com `wails3 build GOOS=windows`.
+  GOOS: '{{.GOOS | default OS}}'
+
+includes:
+  common: ./build/Taskfile.yml
+  windows: ./build/windows/Taskfile.yml
+  darwin: ./build/darwin/Taskfile.yml
+
+tasks:
+  build:
+    summary: Compila o app
+    cmds:
+      - task: "{{.GOOS}}:build"
+
+  package:
+    summary: Gera o .app (macOS) ou o instalador (Windows)
+    cmds:
+      - task: "{{.GOOS}}:package"
+
+  run:
+    summary: Roda o app compilado
+    cmds:
+      - task: "{{.GOOS}}:run"
+
+  dev:
+    summary: Roda o app em desenvolvimento, com recarga automática
+    env:
+      TRAMPOS_DATA_DIR: '{{.TRAMPOS_DATA_DIR | default (printf "%s/.dados" .ROOT_DIR)}}'
+    cmds:
+      - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
+
+  test:
+    summary: Testes, tipos e lint
+    cmds:
+      - go test ./internal/...
+      - task: common:install:frontend:deps
+      - pnpm --dir frontend exec tsc --noEmit
+      - pnpm --dir frontend lint
