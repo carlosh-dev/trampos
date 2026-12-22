@@ -2,6 +2,7 @@ import { Columns3, List, Plus, Star } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { FormError } from "@/components/form/form-field";
+import { EmptyState } from "@/components/layout/empty-state";
 import { matchesSearch, useSearch } from "@/components/layout/search";
 import { Button } from "@/components/ui/button";
 import { useBoard } from "@/lib/board";
@@ -176,16 +177,6 @@ const firstApplication = {
   title: "Registre sua primeira candidatura",
   text: "Só empresa e cargo são obrigatórios. Depois é só arrastar o card conforme o processo avança.",
 };
-
-function EmptyState({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-1.5 py-16 text-center">
-      <h2 className="text-base font-medium">{title}</h2>
-      <p className="max-w-sm text-[13px] text-muted-foreground">{text}</p>
-      <div className="mt-2">{children}</div>
-    </div>
-  );
-}
 
 function summary(apps: number, columns: number, next?: Application) {
   const parts = [

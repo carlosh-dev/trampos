@@ -26,7 +26,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     title: "Visão geral",
     items: [
       { label: "Painel", href: "/painel", soon: true, icon: LayoutGrid },
-      { label: "Agenda de entrevistas", href: "/agenda", soon: true, icon: CalendarDays },
+      { label: "Agenda de entrevistas", href: "/agenda", icon: CalendarDays },
     ],
   },
   {
